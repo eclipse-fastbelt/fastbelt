@@ -214,6 +214,8 @@ func (u *uri) String() string {
 	return value
 }
 
+// Produces a URI string in the format expected by the language server protocol.
+// Encodes special characters.
 func (u *uri) DocumentURI() lsp.DocumentURI {
 	return u.String()
 }
