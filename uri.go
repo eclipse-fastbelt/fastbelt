@@ -41,6 +41,7 @@ type URI interface {
 	// and by collapsing multiple slashes.
 	JoinPath(segments ...string) URI
 	// DocumentURI converts the URI to a lsp.DocumentURI, which is the format used by the LSP library.
+	// Encodes special characters using URL encoding.
 	DocumentURI() lsp.DocumentURI
 	// WithScheme returns a new URI with the specified scheme, keeping other components unchanged.
 	WithScheme(scheme string) URI
@@ -213,8 +214,6 @@ func (u *uri) String() string {
 	return value
 }
 
-// Produces a URI string in the format expected by the language server protocol.
-// Encodes special characters.
 func (u *uri) DocumentURI() lsp.DocumentURI {
 	return u.String()
 }

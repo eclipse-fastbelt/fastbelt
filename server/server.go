@@ -730,18 +730,12 @@ func StartLanguageServer(ctx context.Context, sc *service.Container) error {
 		closeConn()
 		return ctx.Err()
 	case err := <-closed:
-		// A client may close the stream right after the exit notification;
-		// the notification then still decides the result.
-		select {
-		case <-exited:
-		default:
-			if errors.Is(err, io.EOF) && connection != nil && connection.ShutdownReceived() {
-				// The client closed the stream after an orderly shutdown,
-				// instead of sending the exit notification.
-				return nil
-			}
-			return err
+		if errors.Is(err, io.EOF) && connection != nil && connection.ShutdownReceived() {
+			// The client closed the stream after an orderly shutdown,
+			// instead of sending the exit notification.
+			return nil
 		}
+		return err
 	}
 	closeConn()
 	if !connection.ShutdownReceived() {
