@@ -10,4 +10,5 @@
 // Use [BucketMap] as a map implementation when the key type is non-trivial.
 // Use [BucketSet] as a set implementation when the element type is non-trivial.
 // Use [BitSet] for a compact set of non-negative integers with efficient checking for whether an element exists.
+// Use [List] to hand out a slice read-only, with length, random access and iteration but no way to modify it.
 package collections
