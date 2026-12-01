@@ -11,6 +11,7 @@ import (
 	"typefox.dev/fastbelt/internal/grammar"
 	"typefox.dev/fastbelt/pluginapi"
 	"typefox.dev/fastbelt/pluginapi/ast"
+	"typefox.dev/fastbelt/pluginapi/tokens"
 )
 
 // LanguageConfig holds the configured values of one language of the build. It
@@ -22,19 +23,18 @@ type LanguageConfig struct {
 	Patterns   []string
 }
 
-// Languages converts the configured languages into plugin artifacts, keeping
-// their order. Patterns are copied; empty patterns become nil.
-func Languages(configs []LanguageConfig) []*pluginapi.Language {
-	langs := make([]*pluginapi.Language, len(configs))
+// languages converts the configured languages into plugin artifacts, keeping
+// their order. Patterns are copied. entryModes and entryRules are
+// index-aligned to configs.
+func languages(configs []LanguageConfig, entryModes []tokens.TokenMode, entryRules []ast.ParserRule) []pluginapi.Language {
+	langs := make([]pluginapi.Language, len(configs))
 	for i, config := range configs {
-		var patterns []string
-		if len(config.Patterns) > 0 {
-			patterns = slices.Clone(config.Patterns)
-		}
-		langs[i] = &pluginapi.Language{
-			LanguageID: config.LanguageID,
-			Entry:      config.Entry,
-			Patterns:   patterns,
+		langs[i] = &languageImpl{
+			languageID: config.LanguageID,
+			entry:      config.Entry,
+			patterns:   slices.Clone(config.Patterns),
+			entryMode:  entryModes[i],
+			entryRule:  entryRules[i],
 		}
 	}
 	return langs

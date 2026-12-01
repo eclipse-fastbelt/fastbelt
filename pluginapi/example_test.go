@@ -20,9 +20,9 @@ type KeywordsPlugin struct{}
 func (KeywordsPlugin) Name() string { return "keywords" }
 
 func (KeywordsPlugin) Build(artifacts pluginapi.BuildArtifacts) error {
-	for _, lang := range artifacts.Languages {
-		fmt.Printf("%s:", lang.LanguageID)
-		for member := range lang.EntryMode.Members().Values() {
+	for lang := range artifacts.Languages().Values() {
+		fmt.Printf("%s:", lang.LanguageID())
+		for member := range lang.EntryMode().Members().Values() {
 			if tt := member.TokenType(); tt.Kind() == tokens.KindKeyword {
 				fmt.Printf(" %s", tt.Keyword())
 			}

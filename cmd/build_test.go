@@ -343,7 +343,7 @@ func (p *recordingPlugin) Build(artifacts pluginapi.BuildArtifacts) error {
 		*p.log = append(*p.log, p.name)
 	}
 	p.artifacts = append(p.artifacts, artifacts)
-	files, err := filepath.Glob(filepath.Join(artifacts.OutputDir, "*_gen.go"))
+	files, err := filepath.Glob(filepath.Join(artifacts.OutputDir(), "*_gen.go"))
 	if err != nil {
 		return err
 	}
@@ -371,11 +371,11 @@ func TestBuildPassesArtifactsToPlugin(t *testing.T) {
 
 	require.Len(t, plugin.artifacts, 1)
 	artifacts := plugin.artifacts[0]
-	require.Equal(t, ctx.Input, artifacts.InputDir)
-	require.Equal(t, ctx.Output, artifacts.OutputDir)
-	require.True(t, filepath.IsAbs(artifacts.InputDir))
-	require.True(t, filepath.IsAbs(artifacts.OutputDir))
-	require.Equal(t, "multi", artifacts.Package)
+	require.Equal(t, ctx.Input, artifacts.InputDir())
+	require.Equal(t, ctx.Output, artifacts.OutputDir())
+	require.True(t, filepath.IsAbs(artifacts.InputDir()))
+	require.True(t, filepath.IsAbs(artifacts.OutputDir()))
+	require.Equal(t, "multi", artifacts.Package())
 }
 
 func TestBuildResolvesRelativeDirsAndDefaultsForPlugins(t *testing.T) {
@@ -395,10 +395,10 @@ func TestBuildResolvesRelativeDirsAndDefaultsForPlugins(t *testing.T) {
 		require.NoError(t, err)
 		return r
 	}
-	require.True(t, filepath.IsAbs(artifacts.InputDir))
-	require.Equal(t, resolved(dir), resolved(artifacts.InputDir))
-	require.Equal(t, resolved(dir), resolved(artifacts.OutputDir))
-	require.Equal(t, filepath.Base(dir), artifacts.Package)
+	require.True(t, filepath.IsAbs(artifacts.InputDir()))
+	require.Equal(t, resolved(dir), resolved(artifacts.InputDir()))
+	require.Equal(t, resolved(dir), resolved(artifacts.OutputDir()))
+	require.Equal(t, filepath.Base(dir), artifacts.Package())
 }
 
 func TestBuildRunsPluginsAfterGeneratedFilesAreWritten(t *testing.T) {
@@ -499,17 +499,18 @@ func TestBuildPassesLanguagesToPlugin(t *testing.T) {
 	require.NoError(t, ctx.Build())
 
 	require.Len(t, plugin.artifacts, 1)
-	langs := plugin.artifacts[0].Languages
+	langs := plugin.artifacts[0].Languages().Slice()
 	require.Len(t, langs, 2)
-	require.Equal(t, "greeting", langs[0].LanguageID)
-	require.Equal(t, "Greeting", langs[0].Entry)
-	require.Equal(t, []string{"*.hello"}, langs[0].Patterns)
-	require.Equal(t, "farewell", langs[1].LanguageID)
-	require.Equal(t, "Farewell", langs[1].Entry)
-	require.Equal(t, []string{"*.bye"}, langs[1].Patterns)
+	require.Equal(t, "greeting", langs[0].LanguageID())
+	require.Equal(t, "Greeting", langs[0].Entry())
+	require.Equal(t, []string{"*.hello"}, langs[0].Patterns().Slice())
+	require.Equal(t, "farewell", langs[1].LanguageID())
+	require.Equal(t, "Farewell", langs[1].Entry())
+	require.Equal(t, []string{"*.bye"}, langs[1].Patterns().Slice())
 
-	langs[0].Patterns[0] = "*.changed"
-	require.Equal(t, []string{"*.hello"}, ctx.Languages[0].Patterns)
+	// The patterns are a copy of the configuration.
+	ctx.Languages[0].Patterns[0] = "*.changed"
+	require.Equal(t, []string{"*.hello"}, langs[0].Patterns().Slice())
 }
 
 func TestBuildPassesTokenTypesToPlugin(t *testing.T) {
@@ -524,7 +525,7 @@ func TestBuildPassesTokenTypesToPlugin(t *testing.T) {
 	require.NoError(t, ctx.Build())
 
 	require.Len(t, plugin.artifacts, 1)
-	tts := plugin.artifacts[0].TokenTypes
+	tts := plugin.artifacts[0].TokenTypes().Slice()
 	require.NotEmpty(t, tts)
 	for i, tt := range tts {
 		require.Equal(t, i, tt.Index())
@@ -558,7 +559,7 @@ func TestBuildLinksElementsToGeneratedTokenIndices(t *testing.T) {
 		require.NoError(t, err)
 		constants[m[1]] = index
 	}
-	g := plugin.artifacts[0].Grammar
+	g := plugin.artifacts[0].Grammar()
 
 	// Keywords, by the generated names of their values.
 	keywordConstants := map[string]string{"module": "Keyword_module_Idx", "(": "Keyword_LeftParen_Idx", "%": "Keyword_Percent_Idx", "^": "Keyword_Caret_Idx"}
@@ -631,17 +632,17 @@ func TestBuildPassesTokenModesToPlugin(t *testing.T) {
 
 	require.Len(t, plugin.artifacts, 1)
 	artifacts := plugin.artifacts[0]
-	modes := artifacts.TokenModes
+	modes := artifacts.TokenModes().Slice()
 	require.Len(t, modes, 2)
 	requireModeConstants(t, out, modes)
 	def, inner := modes[0], modes[1]
 	require.Equal(t, "default", def.Name())
 	require.Equal(t, "Inner", inner.Name())
-	require.Same(t, def, artifacts.Languages[0].EntryMode)
-	require.Same(t, inner, artifacts.Languages[1].EntryMode)
+	require.Same(t, def, artifacts.Languages().At(0).EntryMode())
+	require.Same(t, inner, artifacts.Languages().At(1).EntryMode())
 	// Members link to the shared token types.
 	hello := def.Members().At(0)
-	require.Same(t, artifacts.TokenTypes[hello.TokenType().Index()], hello.TokenType())
+	require.Same(t, artifacts.TokenTypes().At(hello.TokenType().Index()), hello.TokenType())
 	require.Equal(t, tokens.CommandPush, hello.Command().Kind())
 	require.Same(t, inner, hello.Command().Target())
 }
@@ -669,13 +670,13 @@ func TestBuildPassesSyntheticTokenModesToPlugin(t *testing.T) {
 
 	require.Len(t, plugin.artifacts, 1)
 	artifacts := plugin.artifacts[0]
-	modes := artifacts.TokenModes
+	modes := artifacts.TokenModes().Slice()
 	require.Len(t, modes, 2)
 	requireModeConstants(t, out, modes)
-	for i, lang := range artifacts.Languages {
-		require.Same(t, modes[i], lang.EntryMode)
-		require.Equal(t, lang.Entry, lang.EntryMode.Name())
-		require.True(t, lang.EntryMode.Synthetic())
+	for i, lang := range artifacts.Languages().All() {
+		require.Same(t, modes[i], lang.EntryMode())
+		require.Equal(t, lang.Entry(), lang.EntryMode().Name())
+		require.True(t, lang.EntryMode().Synthetic())
 	}
 }
 
@@ -695,17 +696,17 @@ func TestBuildPassesEntryRulesToPlugin(t *testing.T) {
 
 	artifacts := plugin.artifacts[0]
 	rules := map[string]ast.ParserRule{}
-	for _, r := range artifacts.Grammar.Rules().All() {
+	for _, r := range artifacts.Grammar().Rules().All() {
 		rules[r.Name()] = r
 	}
 	require.Len(t, rules, 2)
-	for _, lang := range artifacts.Languages {
-		require.NotNil(t, lang.EntryRule, lang.LanguageID)
-		require.Same(t, rules[lang.Entry], lang.EntryRule, lang.LanguageID)
+	for _, lang := range artifacts.Languages().All() {
+		require.NotNil(t, lang.EntryRule(), lang.LanguageID())
+		require.Same(t, rules[lang.Entry()], lang.EntryRule(), lang.LanguageID())
 	}
 	// The entry rules come from different files.
-	require.Same(t, artifacts.Sources[0], artifacts.Languages[1].EntryRule.Location().Source)
-	require.Same(t, artifacts.Sources[1], artifacts.Languages[0].EntryRule.Location().Source)
+	require.Same(t, artifacts.Sources().At(0), artifacts.Languages().At(1).EntryRule().Location().Source)
+	require.Same(t, artifacts.Sources().At(1), artifacts.Languages().At(0).EntryRule().Location().Source)
 }
 
 // requireModeConstants asserts that the generated lexer in dir declares a
@@ -750,7 +751,7 @@ func TestBuildPassesSourcesToPlugin(t *testing.T) {
 	require.NoError(t, ctx.Build())
 
 	require.Len(t, plugin.artifacts, 1)
-	sources := plugin.artifacts[0].Sources
+	sources := plugin.artifacts[0].Sources().Slice()
 	require.Len(t, sources, 2)
 	require.Equal(t, filepath.Join(ctx.Input, "a.fb"), sources[0].Path())
 	require.Equal(t, filepath.Join(ctx.Input, "b.fb"), sources[1].Path())
@@ -766,7 +767,7 @@ func TestBuildPassesSingleSourceToPlugin(t *testing.T) {
 	ctx := greetingBuildContext(t, plugin)
 	require.NoError(t, ctx.Build())
 
-	sources := plugin.artifacts[0].Sources
+	sources := plugin.artifacts[0].Sources().Slice()
 	require.Len(t, sources, 1)
 	require.Equal(t, filepath.Join(ctx.Input, "a.fb"), sources[0].Path())
 	require.Equal(t, modeGrammar, sources[0].Text())
@@ -850,9 +851,9 @@ func TestBuildPassesMultiFileGrammarToPlugin(t *testing.T) {
 	}
 	require.NoError(t, ctx.Build())
 	artifacts := plugin.artifacts[0]
-	g := artifacts.Grammar
+	g := artifacts.Grammar()
 	require.NotNil(t, g)
-	a, b := artifacts.Sources[0], artifacts.Sources[1]
+	a, b := artifacts.Sources().At(0), artifacts.Sources().At(1)
 
 	// The merged root has no source.
 	require.Equal(t, "Multi", g.Name())
@@ -917,7 +918,7 @@ func TestBuildPassesMultiFileGrammarToPlugin(t *testing.T) {
 	require.Same(t, operators, operator.Rule())
 	require.Same(t, operators.TokenType(), operator.TokenType())
 	require.Same(t, b, operator.Location().Source)
-	require.Same(t, rules["Model"], artifacts.Languages[0].EntryRule)
+	require.Same(t, rules["Model"], artifacts.Languages().At(0).EntryRule())
 	require.Equal(t, 1, operators.Keywords().Len())
 	require.True(t, operators.Keywords().At(0).Synthetic())
 	require.Same(t, b, operators.Keywords().At(0).Location().Source)
@@ -932,11 +933,11 @@ func TestBuildPassesMultiFileGrammarToPlugin(t *testing.T) {
 		case ast.TokenGroup:
 			tt = d.TokenType()
 		}
-		require.Same(t, tt, artifacts.TokenTypes[tt.Index()])
+		require.Same(t, tt, artifacts.TokenTypes().At(tt.Index()))
 		require.Same(t, decl, artifacts.TokenDeclaration(tt))
 	}
-	requireNilInterface(t, artifacts.TokenDeclaration(artifacts.TokenTypes[0]), "EOF")
-	for _, tt := range artifacts.TokenTypes {
+	requireNilInterface(t, artifacts.TokenDeclaration(artifacts.TokenTypes().At(0)), "EOF")
+	for _, tt := range artifacts.TokenTypes().All() {
 		if tt.Kind() == tokens.KindKeyword {
 			requireNilInterface(t, artifacts.TokenDeclaration(tt), "keyword %s", tt.Name())
 		}
@@ -948,8 +949,8 @@ func TestBuildPassesSingleFileGrammarToPlugin(t *testing.T) {
 	ctx := greetingBuildContext(t, plugin)
 	require.NoError(t, ctx.Build())
 	artifacts := plugin.artifacts[0]
-	g := artifacts.Grammar
-	require.Same(t, artifacts.Sources[0], g.Location().Source)
+	g := artifacts.Grammar()
+	require.Same(t, artifacts.Sources().At(0), g.Location().Source)
 	require.Equal(t, modeGrammar, g.Location().Text())
 
 	id := g.Terminals().At(0)
@@ -980,21 +981,21 @@ func TestBuildPassesTypesToPlugin(t *testing.T) {
 	require.NoError(t, ctx.Build())
 
 	artifacts := plugin.artifacts[0]
-	require.Len(t, artifacts.Types, artifacts.Grammar.Interfaces().Len())
-	for i, typ := range artifacts.Types {
-		require.Same(t, artifacts.Grammar.Interfaces().At(i), typ.Declaration())
+	require.Equal(t, artifacts.Grammar().Interfaces().Len(), artifacts.Types().Len())
+	for i, typ := range artifacts.Types().All() {
+		require.Same(t, artifacts.Grammar().Interfaces().At(i), typ.Declaration())
 	}
 	// Same order as the generated interfaces.
 	code, err := os.ReadFile(filepath.Join(ctx.Output, "types_gen.go"))
 	require.NoError(t, err)
 	declared := regexp.MustCompile(`(?m)^type (\w+) interface \{`).FindAllStringSubmatch(string(code), -1)
-	require.Len(t, declared, len(artifacts.Types))
-	for i, typ := range artifacts.Types {
+	require.Len(t, declared, artifacts.Types().Len())
+	for i, typ := range artifacts.Types().All() {
 		require.Equal(t, declared[i][1], typ.Name())
 	}
 
 	var greeting, named types.Type
-	for _, typ := range artifacts.Types {
+	for _, typ := range artifacts.Types().All() {
 		switch typ.Name() {
 		case "Greeting":
 			greeting = typ
@@ -1008,15 +1009,15 @@ func TestBuildPassesTypesToPlugin(t *testing.T) {
 	require.Equal(t, []types.Type{greeting}, named.Subtypes().Slice())
 	require.Equal(t, []types.Field{named.OwnFields().At(0), greeting.OwnFields().At(0)}, greeting.AllFields().Slice())
 	require.Same(t, named, greeting.OwnFields().At(0).Type().Target())
-	require.Equal(t, artifacts.Sources[1], greeting.Declaration().Location().Source)
+	require.Equal(t, artifacts.Sources().At(1), greeting.Declaration().Location().Source)
 
 	require.Equal(t, 2, greeting.ReturnedBy().Len())
 	returnedBy := map[string]ast.ParserRule{}
 	for r := range greeting.ReturnedBy().Values() {
 		returnedBy[r.Name()] = r
-		require.Same(t, artifacts.Sources[2], r.Location().Source)
+		require.Same(t, artifacts.Sources().At(2), r.Location().Source)
 	}
-	require.Same(t, artifacts.Languages[0].EntryRule, returnedBy["Greeting"])
+	require.Same(t, artifacts.Languages().At(0).EntryRule(), returnedBy["Greeting"])
 	require.Same(t, greeting.Declaration(), returnedBy["Other"].ReturnType())
 	require.Zero(t, named.ReturnedBy().Len())
 }

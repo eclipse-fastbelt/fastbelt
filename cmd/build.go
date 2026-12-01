@@ -28,7 +28,6 @@ import (
 
 	core "typefox.dev/fastbelt"
 	"typefox.dev/fastbelt/internal/artifacts"
-	"typefox.dev/fastbelt/internal/artifacts/astinit"
 	"typefox.dev/fastbelt/internal/generator"
 	"typefox.dev/fastbelt/internal/grammar"
 	"typefox.dev/fastbelt/pluginapi"
@@ -196,44 +195,18 @@ func buildArtifacts(inputDir string, languages []Language, loaded *loadedGrammar
 			Patterns:   lang.Patterns,
 		}
 	}
-	tokenTypes, err := artifacts.TokenTypes(gen.grammar, gen.tokenTypes)
-	if err != nil {
-		return pluginapi.BuildArtifacts{}, err
-	}
-	tokenModes, entryModes, err := artifacts.TokenModes(gen.grammar, gen.entries, gen.entryModes, gen.tokenTypes, tokenTypes)
-	if err != nil {
-		return pluginapi.BuildArtifacts{}, err
-	}
-	root, tokenDecls, err := artifacts.Grammar(gen.grammar, loaded.nodeSources, gen.tokenTypes, tokenTypes)
-	if err != nil {
-		return pluginapi.BuildArtifacts{}, err
-	}
-	declaredTypes, err := artifacts.Types(gen.grammar, root)
-	if err != nil {
-		return pluginapi.BuildArtifacts{}, err
-	}
-	entryRules, err := artifacts.EntryRules(gen.grammar, root, gen.entries)
-	if err != nil {
-		return pluginapi.BuildArtifacts{}, err
-	}
-	langs := artifacts.Languages(configs)
-	for i, lang := range langs {
-		lang.EntryMode = entryModes[i]
-		lang.EntryRule = entryRules[i]
-	}
-	result := pluginapi.BuildArtifacts{
-		InputDir:   inputDir,
-		OutputDir:  gen.outDir,
-		Package:    gen.pkg,
-		Languages:  langs,
-		TokenTypes: tokenTypes,
-		TokenModes: tokenModes,
-		Sources:    loaded.sources,
-		Grammar:    root,
-		Types:      declaredTypes,
-	}
-	astinit.SetTokenDeclarations(&result, tokenDecls)
-	return result, nil
+	return artifacts.Build(artifacts.BuildInput{
+		InputDir:    inputDir,
+		OutputDir:   gen.outDir,
+		Package:     gen.pkg,
+		Languages:   configs,
+		Grammar:     gen.grammar,
+		TokenTypes:  gen.tokenTypes,
+		EntryRules:  gen.entries,
+		EntryModes:  gen.entryModes,
+		NodeSources: loaded.nodeSources,
+		Sources:     loaded.sources,
+	})
 }
 
 // isNilPlugin reports whether p is a nil interface or wraps a nil pointer,

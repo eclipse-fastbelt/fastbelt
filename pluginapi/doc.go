@@ -23,10 +23,10 @@
 //	func (p *MyPlugin) Build(artifacts pluginapi.BuildArtifacts) error {
 //		out := p.OutFile
 //		if !filepath.IsAbs(out) {
-//			out = filepath.Join(artifacts.OutputDir, out)
+//			out = filepath.Join(artifacts.OutputDir(), out)
 //		}
 //		var b strings.Builder
-//		for _, tt := range artifacts.TokenTypes {
+//		for tt := range artifacts.TokenTypes().Values() {
 //			if tt.Kind() == tokens.KindKeyword {
 //				fmt.Fprintln(&b, tt.Keyword())
 //			}
@@ -113,11 +113,12 @@
 //     resolved supertypes, subtypes and fields, the parser rules returning
 //     the type, and a link back to the [ast.Interface] declaring it.
 //
-// Indices are identities: TokenTypes[i].Index == i and TokenModes[i].Index
-// == i, and both match the IDs the generated lexer uses at runtime. Every
-// pointer to a token type, token mode, AST node or type points into these
-// slices or into Grammar; the same element is always the same pointer, so
-// pointers can be compared and used as map keys.
+// Indices are identities: TokenTypes().At(i).Index() == i and
+// TokenModes().At(i).Index() == i, and both match the IDs the generated
+// lexer uses at runtime. Every link to a token type, token mode, AST node or
+// type leads to an element of these lists or of Grammar; the same element is
+// always the same interface value, so artifacts can be compared with == and
+// used as map keys.
 //
 // Links only point down the package layering described below. Lookups in
 // the other direction are methods on [BuildArtifacts], such as
@@ -176,11 +177,6 @@
 //
 // The plugin API does not depend on the generator: the conversion from the
 // generator's internal data lives in internal/artifacts and is called by
-// [typefox.dev/fastbelt/cmd]. The only exception is the dependency-free hook
-// package internal/artifacts/astinit, which pluginapi imports to let the
-// build set unexported state (the map behind
-// [BuildArtifacts.TokenDeclaration]).
-// Being internal, it cannot be imported outside the Fastbelt module, so
-// plugins cannot change that state; plugins inside the module (see
-// [typefox.dev/fastbelt/plugins]) must not import it either.
+// [typefox.dev/fastbelt/cmd]. It also holds the implementations of the
+// artifact interfaces, so plugins only ever see the interfaces.
 package pluginapi
