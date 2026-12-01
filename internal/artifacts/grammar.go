@@ -7,9 +7,9 @@ package artifacts
 import (
 	"context"
 	"fmt"
+	"reflect"
 
 	core "typefox.dev/fastbelt"
-	"typefox.dev/fastbelt/internal/artifacts/astinit"
 	"typefox.dev/fastbelt/internal/generator"
 	"typefox.dev/fastbelt/internal/grammar"
 	"typefox.dev/fastbelt/pluginapi/ast"
@@ -30,7 +30,7 @@ import (
 // The conversion runs in two passes: the first creates all nodes, the second
 // resolves the references between them. It fails on an unresolved reference
 // or a node without a token index, which the build rules out beforehand.
-func Grammar(g grammar.Grammar, nodeSources map[core.AstNode]*ast.SourceFile, result generator.GenerateTokenTypesResult, tts []tokens.TokenType) (*ast.Grammar, map[tokens.TokenType]ast.TokenDeclaration, error) {
+func Grammar(g grammar.Grammar, nodeSources map[core.AstNode]ast.SourceFile, result generator.GenerateTokenTypesResult, tts []tokens.TokenType) (ast.Grammar, map[tokens.TokenType]ast.TokenDeclaration, error) {
 	c := &grammarConverter{
 		ctx:         context.Background(),
 		root:        g,
@@ -73,7 +73,7 @@ func Grammar(g grammar.Grammar, nodeSources map[core.AstNode]*ast.SourceFile, re
 type grammarConverter struct {
 	ctx         context.Context
 	root        grammar.Grammar
-	nodeSources map[core.AstNode]*ast.SourceFile
+	nodeSources map[core.AstNode]ast.SourceFile
 	// origins maps the synthetic operator groups to their infix rules.
 	origins map[core.AstNode]core.AstNode
 	result  generator.GenerateTokenTypesResult
@@ -88,17 +88,22 @@ type grammarConverter struct {
 
 // init registers n as the mirror of src and sets its container and location.
 // It fails if src was created by infix expansion but n has no Synthetic flag.
-func (c *grammarConverter) init(n ast.Node, src core.AstNode, container ast.Node) {
+// node is implemented by the node implementations, see [nodeImpl].
+type node interface {
+	ast.Node
+	initNode(container ast.Node, location ast.Location)
+}
+
+func (c *grammarConverter) init(n node, src core.AstNode, container ast.Node) {
 	if c.synthetic(src) {
 		switch n.(type) {
-		case *ast.TokenGroup, *ast.Keyword, *ast.Group, *ast.RuleCall:
+		case ast.TokenGroup, ast.Keyword, ast.Group, ast.RuleCall:
 		default:
 			c.fail(fmt.Errorf("%T created by infix expansion cannot be flagged as synthetic", n))
 		}
 	}
 	c.nodes[src] = n
-	astinit.SetContainer(n, container)
-	astinit.SetLocation(n, c.location(src))
+	n.initNode(container, c.location(src))
 }
 
 func (c *grammarConverter) fail(err error) {
@@ -109,7 +114,7 @@ func (c *grammarConverter) fail(err error) {
 
 // sourceOf returns the file src was parsed from, or for a synthetic node the
 // file of its infix rule. It is nil for the merged root.
-func (c *grammarConverter) sourceOf(src core.AstNode) *ast.SourceFile {
+func (c *grammarConverter) sourceOf(src core.AstNode) ast.SourceFile {
 	for n := src; n != nil; n = n.Container() {
 		if source, ok := c.nodeSources[n]; ok {
 			return source
@@ -129,7 +134,7 @@ func (c *grammarConverter) location(src core.AstNode) ast.Location {
 	if src == core.AstNode(c.root) {
 		// The root of a single-file grammar covers the whole file, including
 		// leading and trailing comments and whitespace.
-		return ast.Location{Source: source, Start: 0, End: len(source.Text)}
+		return ast.Location{Source: source, Start: 0, End: len(source.Text())}
 	}
 	rng := src.TextRange()
 	return ast.Location{Source: source, Start: int(rng.Start), End: int(rng.End)}
@@ -163,7 +168,7 @@ func link[S core.AstNode, T ast.Node](c *grammarConverter, ref *core.Reference[S
 		}
 		typed, ok := mirror.(T)
 		if !ok {
-			return fmt.Errorf("reference %q resolves to %T, want %T", ref.Text(), mirror, *new(T))
+			return fmt.Errorf("reference %q resolves to %T, want %v", ref.Text(), mirror, reflect.TypeFor[T]())
 		}
 		set(typed)
 		return nil
@@ -194,53 +199,53 @@ func convertAll[S any, T any](items []S, convert func(S) T) []T {
 	return converted
 }
 
-func (c *grammarConverter) grammar(g grammar.Grammar) *ast.Grammar {
-	n := &ast.Grammar{Name: g.Name()}
+func (c *grammarConverter) grammar(g grammar.Grammar) ast.Grammar {
+	n := &grammarImpl{name: g.Name()}
 	c.init(n, g, nil)
-	n.Rules = convertAll(g.Rules(), func(r grammar.ParserRule) *ast.ParserRule { return c.parserRule(r, n) })
-	n.Composites = convertAll(g.Composites(), func(r grammar.CompositeRule) *ast.CompositeRule { return c.compositeRule(r, n) })
-	n.InfixRules = convertAll(g.InfixRules(), func(r grammar.InfixRule) *ast.InfixRule { return c.infixRule(r, n) })
-	n.Terminals = convertAll(g.Terminals(), func(d grammar.TokenDecl) *ast.TokenDecl { return c.tokenDecl(d, n) })
-	n.TokenGroups = convertAll(g.TokenGroups(), func(tg grammar.TokenGroup) *ast.TokenGroup { return c.tokenGroup(tg, n) })
-	n.TokenModes = convertAll(g.TokenModes(), func(m grammar.TokenMode) *ast.TokenMode { return c.tokenMode(m, n) })
-	n.Interfaces = convertAll(g.Interfaces(), func(i grammar.Interface) *ast.Interface { return c.iface(i, n) })
+	n.rules = convertAll(g.Rules(), func(r grammar.ParserRule) ast.ParserRule { return c.parserRule(r, n) })
+	n.composites = convertAll(g.Composites(), func(r grammar.CompositeRule) ast.CompositeRule { return c.compositeRule(r, n) })
+	n.infixRules = convertAll(g.InfixRules(), func(r grammar.InfixRule) ast.InfixRule { return c.infixRule(r, n) })
+	n.terminals = convertAll(g.Terminals(), func(d grammar.TokenDecl) ast.TokenDecl { return c.tokenDecl(d, n) })
+	n.tokenGroups = convertAll(g.TokenGroups(), func(tg grammar.TokenGroup) ast.TokenGroup { return c.tokenGroup(tg, n) })
+	n.tokenModes = convertAll(g.TokenModes(), func(m grammar.TokenMode) ast.TokenMode { return c.tokenMode(m, n) })
+	n.interfaces = convertAll(g.Interfaces(), func(i grammar.Interface) ast.Interface { return c.iface(i, n) })
 	return n
 }
 
-func (c *grammarConverter) iface(i grammar.Interface, container ast.Node) *ast.Interface {
-	n := &ast.Interface{Name: i.Name()}
+func (c *grammarConverter) iface(i grammar.Interface, container ast.Node) ast.Interface {
+	n := &interfaceImpl{name: i.Name()}
 	c.init(n, i, container)
-	n.Extends = linkAll[grammar.Interface, *ast.Interface](c, i.Extends())
-	n.Fields = convertAll(i.Fields(), func(f grammar.Field) *ast.Field { return c.field(f, n) })
+	n.extends = linkAll[grammar.Interface, ast.Interface](c, i.Extends())
+	n.fields = convertAll(i.Fields(), func(f grammar.Field) ast.Field { return c.field(f, n) })
 	return n
 }
 
-func (c *grammarConverter) field(f grammar.Field, container ast.Node) *ast.Field {
-	n := &ast.Field{Name: f.Name()}
+func (c *grammarConverter) field(f grammar.Field, container ast.Node) ast.Field {
+	n := &fieldImpl{name: f.Name()}
 	c.init(n, f, container)
-	n.Type = c.fieldType(f.Type(), n)
+	n.typ = c.fieldType(f.Type(), n)
 	return n
 }
 
 func (c *grammarConverter) fieldType(ft grammar.FieldType, container ast.Node) ast.FieldType {
 	switch ft := ft.(type) {
 	case grammar.ArrayType:
-		n := &ast.ArrayType{}
+		n := &arrayTypeImpl{}
 		c.init(n, ft, container)
-		n.InternalType = c.fieldType(ft.InternalType(), n)
+		n.internalType = c.fieldType(ft.InternalType(), n)
 		return n
 	case grammar.ReferenceType:
-		n := &ast.ReferenceType{}
+		n := &referenceTypeImpl{}
 		c.init(n, ft, container)
-		link(c, ft.Type(), func(t *ast.Interface) { n.Type = t })
+		link(c, ft.Type(), func(t ast.Interface) { n.typ = t })
 		return n
 	case grammar.SimpleType:
-		n := &ast.SimpleType{}
+		n := &simpleTypeImpl{}
 		c.init(n, ft, container)
-		link(c, ft.Type(), func(t *ast.Interface) { n.Type = t })
+		link(c, ft.Type(), func(t ast.Interface) { n.typ = t })
 		return n
 	case grammar.PrimitiveType:
-		n := &ast.PrimitiveType{Type: ast.Primitive(ft.Type())}
+		n := &primitiveTypeImpl{typ: ast.Primitive(ft.Type())}
 		c.init(n, ft, container)
 		return n
 	case nil:
@@ -251,34 +256,34 @@ func (c *grammarConverter) fieldType(ft grammar.FieldType, container ast.Node) a
 	}
 }
 
-func (c *grammarConverter) parserRule(r grammar.ParserRule, container ast.Node) *ast.ParserRule {
-	n := &ast.ParserRule{Name: r.Name(), Entry: r.IsEntry()}
+func (c *grammarConverter) parserRule(r grammar.ParserRule, container ast.Node) ast.ParserRule {
+	n := &parserRuleImpl{name: r.Name(), entry: r.IsEntry()}
 	c.init(n, r, container)
-	link(c, r.ReturnType(), func(t *ast.Interface) { n.ReturnType = t })
-	n.Body = c.element(r.Body(), n)
+	link(c, r.ReturnType(), func(t ast.Interface) { n.returnType = t })
+	n.body = c.element(r.Body(), n)
 	return n
 }
 
-func (c *grammarConverter) compositeRule(r grammar.CompositeRule, container ast.Node) *ast.CompositeRule {
-	n := &ast.CompositeRule{Name: r.Name()}
+func (c *grammarConverter) compositeRule(r grammar.CompositeRule, container ast.Node) ast.CompositeRule {
+	n := &compositeRuleImpl{name: r.Name()}
 	c.init(n, r, container)
-	n.Body = c.element(r.Body(), n)
+	n.body = c.element(r.Body(), n)
 	return n
 }
 
-func (c *grammarConverter) infixRule(r grammar.InfixRule, container ast.Node) *ast.InfixRule {
-	n := &ast.InfixRule{Name: r.Name()}
+func (c *grammarConverter) infixRule(r grammar.InfixRule, container ast.Node) ast.InfixRule {
+	n := &infixRuleImpl{name: r.Name()}
 	c.init(n, r, container)
-	link(c, r.ReturnType(), func(t *ast.Interface) { n.ReturnType = t })
-	n.Call = c.ruleCall(r.Call(), n)
-	n.Groups = convertAll(r.Groups(), func(pg grammar.PrecedenceGroup) *ast.PrecedenceGroup {
-		group := &ast.PrecedenceGroup{Associativity: ast.Associativity(pg.Associativity())}
+	link(c, r.ReturnType(), func(t ast.Interface) { n.returnType = t })
+	n.call = c.ruleCall(r.Call(), n)
+	n.groups = convertAll(r.Groups(), func(pg grammar.PrecedenceGroup) ast.PrecedenceGroup {
+		group := &precedenceGroupImpl{associativity: ast.Associativity(pg.Associativity())}
 		c.init(group, pg, n)
-		group.Operators = convertAll(pg.Operators(), func(op grammar.Assignable) ast.Assignable { return c.assignable(op, group) })
+		group.operators = convertAll(pg.Operators(), func(op grammar.Assignable) ast.Assignable { return c.assignable(op, group) })
 		return group
 	})
 	// The body was synthesized by grammar.ExpandInfixRules.
-	n.Body = c.element(r.Body(), n)
+	n.body = c.element(r.Body(), n)
 	return n
 }
 
@@ -288,21 +293,21 @@ func (c *grammarConverter) element(e grammar.Element, container ast.Node) ast.El
 	case grammar.Assignable:
 		return c.assignable(e, container)
 	case grammar.Group:
-		n := &ast.Group{Cardinality: ast.Cardinality(e.Cardinality()), Synthetic: c.synthetic(e)}
+		n := &groupImpl{cardinality: ast.Cardinality(e.Cardinality()), synthetic: c.synthetic(e)}
 		c.init(n, e, container)
-		n.Elements = convertAll(e.Elements(), func(child grammar.Element) ast.Element { return c.element(child, n) })
+		n.elements = convertAll(e.Elements(), func(child grammar.Element) ast.Element { return c.element(child, n) })
 		return n
 	case grammar.Assignment:
-		n := &ast.Assignment{Cardinality: ast.Cardinality(e.Cardinality()), Operator: ast.AssignmentOperator(e.Operator())}
+		n := &assignmentImpl{cardinality: ast.Cardinality(e.Cardinality()), operator: ast.AssignmentOperator(e.Operator())}
 		c.init(n, e, container)
-		link(c, e.Property(), func(f *ast.Field) { n.Property = f })
-		n.Value = c.assignable(e.Value(), n)
+		link(c, e.Property(), func(f ast.Field) { n.property = f })
+		n.value = c.assignable(e.Value(), n)
 		return n
 	case grammar.Action:
-		n := &ast.Action{Cardinality: ast.Cardinality(e.Cardinality()), Operator: ast.ActionOperator(e.Operator())}
+		n := &actionImpl{cardinality: ast.Cardinality(e.Cardinality()), operator: ast.ActionOperator(e.Operator())}
 		c.init(n, e, container)
-		link(c, e.Type(), func(t *ast.Interface) { n.Type = t })
-		link(c, e.Property(), func(f *ast.Field) { n.Property = f })
+		link(c, e.Type(), func(t ast.Interface) { n.typ = t })
+		link(c, e.Property(), func(f ast.Field) { n.property = f })
 		return n
 	case nil:
 		return nil
@@ -321,15 +326,15 @@ func (c *grammarConverter) assignable(a grammar.Assignable, container ast.Node) 
 	case grammar.RuleCall:
 		return c.ruleCall(a, container)
 	case grammar.CrossRef:
-		n := &ast.CrossRef{Cardinality: ast.Cardinality(a.Cardinality())}
+		n := &crossRefImpl{cardinality: ast.Cardinality(a.Cardinality())}
 		c.init(n, a, container)
-		link(c, a.Type(), func(t *ast.Interface) { n.Type = t })
-		n.Rule = c.ruleCall(a.Rule(), n)
+		link(c, a.Type(), func(t ast.Interface) { n.typ = t })
+		n.rule = c.ruleCall(a.Rule(), n)
 		return n
 	case grammar.Alternatives:
-		n := &ast.Alternatives{Cardinality: ast.Cardinality(a.Cardinality())}
+		n := &alternativesImpl{cardinality: ast.Cardinality(a.Cardinality())}
 		c.init(n, a, container)
-		n.Alts = convertAll(a.Alts(), func(alt grammar.Element) ast.Element { return c.element(alt, n) })
+		n.alts = convertAll(a.Alts(), func(alt grammar.Element) ast.Element { return c.element(alt, n) })
 		return n
 	case nil:
 		return nil
@@ -342,80 +347,77 @@ func (c *grammarConverter) assignable(a grammar.Assignable, container ast.Node) 
 // ruleCall converts a rule call; nil stays nil. A call to a token
 // declaration or group takes over the token type of its target, which the
 // first pass has set before the call is linked.
-func (c *grammarConverter) ruleCall(rc grammar.RuleCall, container ast.Node) *ast.RuleCall {
+func (c *grammarConverter) ruleCall(rc grammar.RuleCall, container ast.Node) ast.RuleCall {
 	if rc == nil {
 		return nil
 	}
-	n := &ast.RuleCall{Cardinality: ast.Cardinality(rc.Cardinality()), Synthetic: c.synthetic(rc)}
+	n := &ruleCallImpl{cardinality: ast.Cardinality(rc.Cardinality()), synthetic: c.synthetic(rc)}
 	c.init(n, rc, container)
 	link(c, rc.Rule(), func(r ast.AbstractRule) {
-		n.Rule = r
-		switch r := r.(type) {
-		case *ast.TokenDecl:
-			n.TokenType = r.TokenType
-		case *ast.TokenGroup:
-			n.TokenType = r.TokenType
+		n.rule = r
+		if tr, ok := r.(ast.AbstractTokenRule); ok {
+			n.tokenType = tr.TokenType()
 		}
 	})
 	return n
 }
 
-func (c *grammarConverter) tokenDecl(d grammar.TokenDecl, container ast.Node) *ast.TokenDecl {
-	n := &ast.TokenDecl{Name: d.Name(), Modifier: tokens.Modifier(d.Modifier())}
+func (c *grammarConverter) tokenDecl(d grammar.TokenDecl, container ast.Node) ast.TokenDecl {
+	n := &tokenDeclImpl{name: d.Name(), modifier: tokens.Modifier(d.Modifier())}
 	c.init(n, d, container)
 	switch content := d.Content().(type) {
 	case grammar.RegexpTokenContent:
-		rc := &ast.RegexpTokenContent{Regexp: grammar.RegexpValue(content.Regexp())}
+		rc := &regexpTokenContentImpl{regexp: grammar.RegexpValue(content.Regexp())}
 		c.init(rc, content, n)
-		n.Content = rc
+		n.content = rc
 	case grammar.KeywordTokenContent:
-		kc := &ast.KeywordTokenContent{}
+		kc := &keywordTokenContentImpl{}
 		c.init(kc, content, n)
-		kc.Keyword = c.keyword(content.Keyword(), kc)
-		n.Content = kc
+		kc.keyword = c.keyword(content.Keyword(), kc)
+		n.content = kc
 	default:
 		c.fail(fmt.Errorf("token %s: unknown content %T", d.Name(), content))
 	}
-	n.Command = c.command(d.Command(), n)
+	n.command = c.command(d.Command(), n)
 	index, ok := c.result.TokenDeclTokenIndex(d)
-	n.TokenType = c.tokenType(index, ok, "token "+d.Name())
+	n.tokenType = c.tokenType(index, ok, "token "+d.Name())
 	return n
 }
 
-func (c *grammarConverter) keyword(k grammar.Keyword, container ast.Node) *ast.Keyword {
-	n := &ast.Keyword{Value: grammar.KeywordValue(k), Cardinality: ast.Cardinality(k.Cardinality()), Synthetic: c.synthetic(k)}
+func (c *grammarConverter) keyword(k grammar.Keyword, container ast.Node) ast.Keyword {
+	n := &keywordImpl{value: grammar.KeywordValue(k), cardinality: ast.Cardinality(k.Cardinality()), synthetic: c.synthetic(k)}
 	c.init(n, k, container)
 	index, ok := c.result.KeywordTokenIndex(k)
-	n.TokenType = c.tokenType(index, ok, "keyword "+k.Value())
+	n.tokenType = c.tokenType(index, ok, "keyword "+k.Value())
 	return n
 }
 
 // command converts an optional mode command; nil stays nil.
-func (c *grammarConverter) command(cmd grammar.TokenCommand, container ast.Node) *ast.TokenCommand {
+func (c *grammarConverter) command(cmd grammar.TokenCommand, container ast.Node) ast.TokenCommand {
 	if cmd == nil {
 		return nil
 	}
-	n := &ast.TokenCommand{Type: tokens.CommandKind(cmd.Type())}
+	n := &tokenCommandNodeImpl{typ: tokens.CommandKind(cmd.Type())}
 	c.init(n, cmd, container)
-	link(c, cmd.Mode(), func(t *ast.TokenMode) { n.Mode = t })
+	link(c, cmd.Mode(), func(t ast.TokenMode) { n.mode = t })
 	return n
 }
 
-func (c *grammarConverter) tokenGroup(tg grammar.TokenGroup, container ast.Node) *ast.TokenGroup {
-	n := &ast.TokenGroup{Name: tg.Name(), Synthetic: c.synthetic(tg)}
+func (c *grammarConverter) tokenGroup(tg grammar.TokenGroup, container ast.Node) ast.TokenGroup {
+	n := &tokenGroupImpl{name: tg.Name(), synthetic: c.synthetic(tg)}
 	c.init(n, tg, container)
-	n.TokenRefs = linkAll[grammar.AbstractTokenRule, ast.AbstractTokenRule](c, tg.TokenRefs())
-	n.Keywords = convertAll(tg.Keywords(), func(k grammar.Keyword) *ast.Keyword { return c.keyword(k, n) })
-	n.KeywordSelectors = convertAll(tg.KeywordSelectors(), func(t *core.Token) string { return grammar.RegexpValue(t.Image) })
+	n.tokenRefs = linkAll[grammar.AbstractTokenRule, ast.AbstractTokenRule](c, tg.TokenRefs())
+	n.keywords = convertAll(tg.Keywords(), func(k grammar.Keyword) ast.Keyword { return c.keyword(k, n) })
+	n.keywordSelectors = convertAll(tg.KeywordSelectors(), func(t *core.Token) string { return grammar.RegexpValue(t.Image) })
 	index, ok := c.result.TokenGroupTokenIndex(tg)
-	n.TokenType = c.tokenType(index, ok, "token group "+tg.Name())
+	n.tokenType = c.tokenType(index, ok, "token group "+tg.Name())
 	return n
 }
 
-func (c *grammarConverter) tokenMode(m grammar.TokenMode, container ast.Node) *ast.TokenMode {
-	n := &ast.TokenMode{Name: m.Name()}
+func (c *grammarConverter) tokenMode(m grammar.TokenMode, container ast.Node) ast.TokenMode {
+	n := &tokenModeNodeImpl{name: m.Name()}
 	c.init(n, m, container)
-	n.Members = convertAll(m.Members(), func(member grammar.TokenModeMember) ast.TokenModeMember {
+	n.members = convertAll(m.Members(), func(member grammar.TokenModeMember) ast.TokenModeMember {
 		return c.tokenModeMember(member, n)
 	})
 	return n
@@ -424,29 +426,29 @@ func (c *grammarConverter) tokenMode(m grammar.TokenMode, container ast.Node) *a
 func (c *grammarConverter) tokenModeMember(member grammar.TokenModeMember, container ast.Node) ast.TokenModeMember {
 	switch member := member.(type) {
 	case grammar.TokenDeclUsage:
-		n := &ast.TokenDeclUsage{}
+		n := &tokenDeclUsageImpl{}
 		c.init(n, member, container)
-		n.Declaration = c.tokenDecl(member.Declaration(), n)
+		n.declaration = c.tokenDecl(member.Declaration(), n)
 		return n
 	case grammar.TokenGroupUsage:
-		n := &ast.TokenGroupUsage{}
+		n := &tokenGroupUsageImpl{}
 		c.init(n, member, container)
-		n.Group = c.tokenGroup(member.Group(), n)
+		n.group = c.tokenGroup(member.Group(), n)
 		return n
 	case grammar.TokenUsage:
-		n := &ast.TokenUsage{Modifier: tokens.Modifier(member.Modifier())}
+		n := &tokenUsageImpl{modifier: tokens.Modifier(member.Modifier())}
 		c.init(n, member, container)
-		link(c, member.TokenRef(), func(t ast.AbstractTokenRule) { n.TokenRef = t })
-		n.Command = c.command(member.Command(), n)
+		link(c, member.TokenRef(), func(t ast.AbstractTokenRule) { n.tokenRef = t })
+		n.command = c.command(member.Command(), n)
 		return n
 	case grammar.KeywordUsage:
-		n := &ast.KeywordUsage{Modifier: tokens.Modifier(member.Modifier())}
+		n := &keywordUsageImpl{modifier: tokens.Modifier(member.Modifier())}
 		c.init(n, member, container)
-		n.Keyword = c.keyword(member.Keyword(), n)
-		n.Command = c.command(member.Command(), n)
+		n.keyword = c.keyword(member.Keyword(), n)
+		n.command = c.command(member.Command(), n)
 		return n
 	case grammar.KeywordSelector:
-		n := &ast.KeywordSelector{Selector: grammar.RegexpValue(member.Selector())}
+		n := &keywordSelectorImpl{selector: grammar.RegexpValue(member.Selector())}
 		c.init(n, member, container)
 		return n
 	default:
@@ -465,13 +467,7 @@ func (c *grammarConverter) tokenDeclarations() (map[tokens.TokenType]ast.TokenDe
 		if !ok {
 			return fmt.Errorf("%s was not converted", name)
 		}
-		var tt tokens.TokenType
-		switch decl := decl.(type) {
-		case *ast.TokenDecl:
-			tt = decl.TokenType
-		case *ast.TokenGroup:
-			tt = decl.TokenType
-		}
+		tt := decl.TokenType()
 		if _, taken := decls[tt]; !taken {
 			decls[tt] = decl
 		}

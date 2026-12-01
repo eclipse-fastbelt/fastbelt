@@ -12,7 +12,7 @@ type Type struct {
 	// Name is the interface name.
 	Name string
 	// Declaration is the interface declaration in the grammar.
-	Declaration *ast.Interface
+	Declaration ast.Interface
 	// Extends are the direct supertypes, in declared order.
 	Extends []*Type
 	// AllSupertypes are the transitive supertypes without duplicates:
@@ -34,7 +34,7 @@ type Type struct {
 	// (Rule returns Name: ...) or implicitly (a rule without returns named
 	// like the type), in grammar order. Infix rules are not included; they
 	// return the type of their operand rule.
-	ReturnedBy []*ast.ParserRule
+	ReturnedBy []ast.ParserRule
 }
 
 // Field is a field of a [Type].
@@ -47,7 +47,7 @@ type Field struct {
 	// Type is the field type.
 	Type *FieldType
 	// Declaration is the field declaration in the grammar.
-	Declaration *ast.Field
+	Declaration ast.Field
 }
 
 // FieldTypeKind tells what kind of value a [FieldType] describes.

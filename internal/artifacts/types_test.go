@@ -15,6 +15,7 @@ import (
 	"typefox.dev/fastbelt/examples/arithmetics"
 	"typefox.dev/fastbelt/pluginapi/ast"
 	"typefox.dev/fastbelt/pluginapi/types"
+	"typefox.dev/fastbelt/util/collections"
 )
 
 const typesGrammar = `grammar Types;
@@ -57,32 +58,32 @@ func typesOf(t *testing.T, text string) (converted, []*types.Type) {
 // requireTypeInvariants asserts what holds for every type list: one type per
 // interface in declaration order, linked to its declaration, with Subtypes
 // the inverse of Extends and fields owned by their declaring type.
-func requireTypeInvariants(t *testing.T, root *ast.Grammar, ts []*types.Type) {
+func requireTypeInvariants(t *testing.T, root ast.Grammar, ts []*types.Type) {
 	t.Helper()
-	require.Len(t, ts, len(root.Interfaces))
-	byDecl := map[*ast.Interface]*types.Type{}
+	require.Len(t, ts, root.Interfaces().Len())
+	byDecl := map[ast.Interface]*types.Type{}
 	for i, typ := range ts {
-		decl := root.Interfaces[i]
+		decl := root.Interfaces().At(i)
 		require.Same(t, decl, typ.Declaration)
-		require.Equal(t, decl.Name, typ.Name)
+		require.Equal(t, decl.Name(), typ.Name)
 		byDecl[decl] = typ
 	}
 	for _, typ := range ts {
-		require.Len(t, typ.Extends, len(typ.Declaration.Extends), typ.Name)
+		require.Len(t, typ.Extends, typ.Declaration.Extends().Len(), typ.Name)
 		for i, ext := range typ.Extends {
-			require.Same(t, byDecl[typ.Declaration.Extends[i]], ext, typ.Name)
+			require.Same(t, byDecl[typ.Declaration.Extends().At(i)], ext, typ.Name)
 			require.Contains(t, ext.Subtypes, typ, "%s is a subtype of %s", typ.Name, ext.Name)
 		}
 		for _, sub := range typ.Subtypes {
 			require.Contains(t, sub.Extends, typ, "%s extends %s", sub.Name, typ.Name)
 		}
-		require.Len(t, typ.OwnFields, len(typ.Declaration.Fields), typ.Name)
+		require.Len(t, typ.OwnFields, typ.Declaration.Fields().Len(), typ.Name)
 		for i, f := range typ.OwnFields {
-			decl := typ.Declaration.Fields[i]
+			decl := typ.Declaration.Fields().At(i)
 			require.Same(t, decl, f.Declaration)
-			require.Equal(t, decl.Name, f.Name)
+			require.Equal(t, decl.Name(), f.Name)
 			require.Same(t, typ, f.Owner)
-			require.Same(t, decl.Type, f.Type.Declaration)
+			require.Same(t, decl.Type(), f.Type.Declaration)
 		}
 		for _, f := range typ.AllFields {
 			require.True(t, f.Owner == typ || slices.Contains(typ.AllSupertypes, f.Owner),
@@ -90,13 +91,13 @@ func requireTypeInvariants(t *testing.T, root *ast.Grammar, ts []*types.Type) {
 			require.Contains(t, f.Owner.OwnFields, f)
 		}
 		for _, r := range typ.ReturnedBy {
-			require.Contains(t, root.Rules, r)
+			require.Contains(t, root.Rules().Slice(), r)
 		}
 	}
 }
 
 func typeNamed(t *testing.T, ts []*types.Type, name string) *types.Type {
-	return named(t, ts, name, func(typ *types.Type) string { return typ.Name })
+	return named(t, collections.NewList(ts), name, func(typ *types.Type) string { return typ.Name })
 }
 
 // namesOf maps items to their names.
@@ -116,12 +117,12 @@ func fieldNames(fs []*types.Field) []string {
 	return namesOf(fs, func(f *types.Field) string { return f.Name })
 }
 
-func ruleNames(rs []*ast.ParserRule) []string {
-	return namesOf(rs, func(r *ast.ParserRule) string { return r.Name })
+func ruleNames(rs []ast.ParserRule) []string {
+	return namesOf(rs, func(r ast.ParserRule) string { return r.Name() })
 }
 
 func typeField(t *testing.T, typ *types.Type, name string) *types.Field {
-	return named(t, typ.AllFields, name, func(f *types.Field) string { return f.Name })
+	return named(t, collections.NewList(typ.AllFields), name, func(f *types.Field) string { return f.Name })
 }
 
 func TestTypesInDeclarationOrder(t *testing.T) {
@@ -161,13 +162,13 @@ func TestTypesFieldTypes(t *testing.T) {
 	require.Nil(t, children.Target)
 	require.Equal(t, types.KindNode, children.Element.Kind)
 	require.Same(t, named, children.Element.Target)
-	require.Same(t, children.Declaration.(*ast.ArrayType).InternalType, children.Element.Declaration)
+	require.Same(t, children.Declaration.(ast.ArrayType).InternalType(), children.Element.Declaration)
 
 	targets := typeField(t, holder, "Targets").Type
 	require.Equal(t, types.KindArray, targets.Kind)
 	require.Equal(t, types.KindReference, targets.Element.Kind)
 	require.Same(t, named, targets.Element.Target)
-	require.Same(t, targets.Declaration.(*ast.ArrayType).InternalType, targets.Element.Declaration)
+	require.Same(t, targets.Declaration.(ast.ArrayType).InternalType(), targets.Element.Declaration)
 
 	words := typeField(t, holder, "Words").Type
 	require.Equal(t, types.KindArray, words.Kind)
@@ -217,10 +218,10 @@ func TestTypesSubtypes(t *testing.T) {
 func TestTypesReturnedBy(t *testing.T) {
 	c, ts := typesOf(t, typesGrammar)
 	// Implicit: the rule is named like the interface.
-	require.Equal(t, []*ast.ParserRule{rule(t, c.root, "Holder")}, typeNamed(t, ts, "Holder").ReturnedBy)
-	require.Equal(t, []*ast.ParserRule{rule(t, c.root, "Diamond")}, typeNamed(t, ts, "Diamond").ReturnedBy)
+	require.Equal(t, []ast.ParserRule{rule(t, c.root, "Holder")}, typeNamed(t, ts, "Holder").ReturnedBy)
+	require.Equal(t, []ast.ParserRule{rule(t, c.root, "Diamond")}, typeNamed(t, ts, "Diamond").ReturnedBy)
 	// Explicit: returns Named.
-	require.Equal(t, []*ast.ParserRule{rule(t, c.root, "Other")}, typeNamed(t, ts, "Named").ReturnedBy)
+	require.Equal(t, []ast.ParserRule{rule(t, c.root, "Other")}, typeNamed(t, ts, "Named").ReturnedBy)
 	require.Empty(t, typeNamed(t, ts, "Base").ReturnedBy)
 }
 

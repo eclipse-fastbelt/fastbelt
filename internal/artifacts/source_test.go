@@ -2,27 +2,23 @@
 // This program and the accompanying materials are made available under the
 // terms of the MIT License, which is available in the project root.
 
-package ast
+package artifacts
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"typefox.dev/fastbelt/pluginapi/ast"
 )
 
 type lineCol struct{ line, col int }
 
-// requireLineColumn checks LineColumn for an indexed and an unindexed
-// (zero-value) source file, which must agree.
+// requireLineColumn checks LineColumn of a source file with text.
 func requireLineColumn(t *testing.T, text string, offset int, want lineCol) {
 	t.Helper()
-	indexed := NewSourceFile("/a.fb", text)
-	line, col := indexed.LineColumn(offset)
-	require.Equal(t, want, lineCol{line, col}, "indexed, offset %d", offset)
-	plain := &SourceFile{Path: "/a.fb", Text: text}
-	line, col = plain.LineColumn(offset)
-	require.Equal(t, want, lineCol{line, col}, "unindexed, offset %d", offset)
+	line, col := NewSourceFile("/a.fb", text).LineColumn(offset)
+	require.Equal(t, want, lineCol{line, col}, "offset %d", offset)
 }
 
 func TestLineColumnStartsAtOneOne(t *testing.T) {
@@ -78,28 +74,17 @@ func TestLineColumnClampsOffset(t *testing.T) {
 	requireLineColumn(t, text, 1000, lineCol{2, 3})
 }
 
-func TestLineColumnIndexedAndUnindexedAgree(t *testing.T) {
-	text := "grammar G\r\n\rentry A: \"ä\" x=ID;\n\n// 😀\r\n"
-	indexed := NewSourceFile("/a.fb", text)
-	plain := &SourceFile{Path: "/a.fb", Text: text}
-	for offset := -2; offset <= len(text)+2; offset++ {
-		l1, c1 := indexed.LineColumn(offset)
-		l2, c2 := plain.LineColumn(offset)
-		require.Equal(t, lineCol{l1, c1}, lineCol{l2, c2}, "offset %d", offset)
-	}
-}
-
 func TestNewSourceFileKeepsPathAndText(t *testing.T) {
 	f := NewSourceFile("/dir/a.fb", "grammar G")
-	require.Equal(t, "/dir/a.fb", f.Path)
-	require.Equal(t, "grammar G", f.Text)
+	require.Equal(t, "/dir/a.fb", f.Path())
+	require.Equal(t, "grammar G", f.Text())
 }
 
 func TestLocationText(t *testing.T) {
 	f := NewSourceFile("/a.fb", "grammar G\nentry A: x=ID;")
-	require.Equal(t, "grammar", Location{Source: f, Start: 0, End: 7}.Text())
-	require.Equal(t, "entry A", Location{Source: f, Start: 10, End: 17}.Text())
-	require.Equal(t, "", Location{Source: f, Start: 3, End: 3}.Text())
-	require.Equal(t, "", Location{Start: 0, End: 7}.Text())
-	require.Equal(t, "", Location{}.Text())
+	require.Equal(t, "grammar", ast.Location{Source: f, Start: 0, End: 7}.Text())
+	require.Equal(t, "entry A", ast.Location{Source: f, Start: 10, End: 17}.Text())
+	require.Equal(t, "", ast.Location{Source: f, Start: 3, End: 3}.Text())
+	require.Equal(t, "", ast.Location{Start: 0, End: 7}.Text())
+	require.Equal(t, "", ast.Location{}.Text())
 }

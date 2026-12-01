@@ -12,10 +12,28 @@
 //
 // The mirror covers the merged grammar of all .fb files of a build, after
 // the infix rules have been expanded. The types carry the names of the
-// grammar language's interfaces (see grammar/doc.go): a concrete node such as
-// [ParserRule] is a struct used as a pointer, and an abstract type or union
-// such as [AbstractRule] or [FieldType] is a sealed interface, implemented
-// only by the node types of this package. Every node implements [Node].
+// grammar language's interfaces (see grammar/doc.go). Every node type, such
+// as [ParserRule], and every abstract type or union, such as [AbstractRule]
+// or [FieldType], is a read-only interface with one getter per grammar
+// field; lists are returned as
+// [typefox.dev/fastbelt/util/collections.List] values. Every node
+// implements [Node].
+//
+// Unions expose the getters their members share: [Element.Cardinality],
+// [AbstractRule.Name], [AbstractRuleWithBody.Body],
+// [AbstractRuleWithReturnType.ReturnType], [AbstractTokenRule.TokenType]
+// and [TokenDeclaration.TokenType].
+//
+// # Sealing and type switches
+//
+// The interfaces are sealed: each has unexported marker methods, which
+// Fastbelt's implementations get by embedding the seal of their node type,
+// such as [KeywordSeal]. Plugins neither implement the interfaces nor use the
+// seals. Since no node type implements another one, a type switch over
+// nodes picks the right case regardless of the order of its cases, even
+// though, for example, a parser rule has every getter of a composite rule.
+// Implementations are always pointers, so the same node is always the same
+// interface value: nodes can be compared with == and used as map keys.
 //
 // Values are plain Go values rather than source tokens: names are strings,
 // keywords are unquoted ([Keyword.Value]), regexps have no surrounding
@@ -51,8 +69,8 @@
 // # Synthetic nodes
 //
 // Infix expansion adds an operator token group per infix rule to
-// [Grammar.TokenGroups] and sets the [InfixRule.Body]. These nodes have
-// Synthetic set ([TokenGroup.Synthetic], [Keyword.Synthetic],
+// [Grammar.TokenGroups] and sets the body of the [InfixRule]. These nodes
+// report Synthetic ([TokenGroup.Synthetic], [Keyword.Synthetic],
 // [Group.Synthetic], [RuleCall.Synthetic]) and are located in the file of
 // the infix rule: at the operator they were copied from (the keywords of the
 // group), at the operand call (the operand calls of the body), or at the

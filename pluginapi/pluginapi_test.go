@@ -17,6 +17,9 @@ import (
 // provides the sealed method set.
 type fakeTokenType struct{ tokens.TokenType }
 
+// fakeTokenDecl stands in for a token declaration, like fakeTokenType.
+type fakeTokenDecl struct{ ast.TokenDecl }
+
 func TestTokenDeclarationOfZeroArtifactsIsNil(t *testing.T) {
 	require.Nil(t, BuildArtifacts{}.TokenDeclaration(&fakeTokenType{}))
 }
@@ -24,7 +27,7 @@ func TestTokenDeclarationOfZeroArtifactsIsNil(t *testing.T) {
 func TestInitWiresSetTokenDeclarations(t *testing.T) {
 	require.NotNil(t, astinit.SetTokenDeclarations)
 	tt := &fakeTokenType{}
-	decl := &ast.TokenDecl{Name: "ID", TokenType: tt}
+	decl := &fakeTokenDecl{}
 	var artifacts BuildArtifacts
 	astinit.SetTokenDeclarations(&artifacts, map[tokens.TokenType]ast.TokenDeclaration{tt: decl})
 	require.Same(t, decl, artifacts.TokenDeclaration(tt))

@@ -27,5 +27,5 @@ type Language struct {
 	EntryMode tokens.TokenMode
 	// EntryRule is the parser rule named by Entry. It is one of
 	// [BuildArtifacts.Grammar]'s Rules.
-	EntryRule *ast.ParserRule
+	EntryRule ast.ParserRule
 }

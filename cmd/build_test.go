@@ -567,46 +567,46 @@ func TestBuildLinksElementsToGeneratedTokenIndices(t *testing.T) {
 	var visit func(e ast.Element)
 	visit = func(e ast.Element) {
 		switch e := e.(type) {
-		case *ast.Group:
-			for _, child := range e.Elements {
+		case ast.Group:
+			for _, child := range e.Elements().All() {
 				visit(child)
 			}
-		case *ast.Alternatives:
-			for _, child := range e.Alts {
+		case ast.Alternatives:
+			for _, child := range e.Alts().All() {
 				visit(child)
 			}
-		case *ast.Assignment:
-			visit(e.Value)
-		case *ast.CrossRef:
-			visit(e.Rule)
-		case *ast.Keyword:
-			if name, ok := keywordConstants[e.Value]; ok {
-				require.Equal(t, constants[name], e.TokenType.Index(), e.Value)
-				seen[e.Value] = true
+		case ast.Assignment:
+			visit(e.Value())
+		case ast.CrossRef:
+			visit(e.Rule())
+		case ast.Keyword:
+			if name, ok := keywordConstants[e.Value()]; ok {
+				require.Equal(t, constants[name], e.TokenType().Index(), e.Value())
+				seen[e.Value()] = true
 			}
-		case *ast.RuleCall:
+		case ast.RuleCall:
 			var name string
-			switch r := e.Rule.(type) {
-			case *ast.TokenDecl:
-				name = "Token_" + r.Name + "_Idx"
-			case *ast.TokenGroup:
-				name = "TokenGroup_" + r.Name + "_Idx"
+			switch r := e.Rule().(type) {
+			case ast.TokenDecl:
+				name = "Token_" + r.Name() + "_Idx"
+			case ast.TokenGroup:
+				name = "TokenGroup_" + r.Name() + "_Idx"
 			default:
-				require.True(t, e.TokenType == nil, "parser rule call has no token type")
+				require.True(t, e.TokenType() == nil, "parser rule call has no token type")
 				return
 			}
 			require.Contains(t, constants, name)
-			require.Equal(t, constants[name], e.TokenType.Index(), name)
+			require.Equal(t, constants[name], e.TokenType().Index(), name)
 			calls++
 		}
 	}
-	for _, r := range g.Rules {
-		visit(r.Body)
+	for _, r := range g.Rules().All() {
+		visit(r.Body())
 	}
-	infix := g.InfixRules[0]
-	visit(infix.Body)
-	for _, group := range infix.Groups {
-		for _, op := range group.Operators {
+	infix := g.InfixRules().At(0)
+	visit(infix.Body())
+	for _, group := range infix.Groups().All() {
+		for _, op := range group.Operators().All() {
 			visit(op)
 		}
 	}
@@ -694,9 +694,9 @@ func TestBuildPassesEntryRulesToPlugin(t *testing.T) {
 	require.NoError(t, ctx.Build())
 
 	artifacts := plugin.artifacts[0]
-	rules := map[string]*ast.ParserRule{}
-	for _, r := range artifacts.Grammar.Rules {
-		rules[r.Name] = r
+	rules := map[string]ast.ParserRule{}
+	for _, r := range artifacts.Grammar.Rules().All() {
+		rules[r.Name()] = r
 	}
 	require.Len(t, rules, 2)
 	for _, lang := range artifacts.Languages {
@@ -752,11 +752,11 @@ func TestBuildPassesSourcesToPlugin(t *testing.T) {
 	require.Len(t, plugin.artifacts, 1)
 	sources := plugin.artifacts[0].Sources
 	require.Len(t, sources, 2)
-	require.Equal(t, filepath.Join(ctx.Input, "a.fb"), sources[0].Path)
-	require.Equal(t, filepath.Join(ctx.Input, "b.fb"), sources[1].Path)
-	require.True(t, filepath.IsAbs(sources[0].Path))
-	require.Equal(t, aText, sources[0].Text)
-	require.Equal(t, bText, sources[1].Text)
+	require.Equal(t, filepath.Join(ctx.Input, "a.fb"), sources[0].Path())
+	require.Equal(t, filepath.Join(ctx.Input, "b.fb"), sources[1].Path())
+	require.True(t, filepath.IsAbs(sources[0].Path()))
+	require.Equal(t, aText, sources[0].Text())
+	require.Equal(t, bText, sources[1].Text())
 	line, col := sources[1].LineColumn(strings.Index(bText, "goodbye"))
 	require.Equal(t, []int{2, 12}, []int{line, col})
 }
@@ -768,8 +768,8 @@ func TestBuildPassesSingleSourceToPlugin(t *testing.T) {
 
 	sources := plugin.artifacts[0].Sources
 	require.Len(t, sources, 1)
-	require.Equal(t, filepath.Join(ctx.Input, "a.fb"), sources[0].Path)
-	require.Equal(t, modeGrammar, sources[0].Text)
+	require.Equal(t, filepath.Join(ctx.Input, "a.fb"), sources[0].Path())
+	require.Equal(t, modeGrammar, sources[0].Text())
 }
 
 func TestLoadGrammarDirRecordsNodeSourcesBeforeMerging(t *testing.T) {
@@ -786,12 +786,12 @@ func TestLoadGrammarDirRecordsNodeSourcesBeforeMerging(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, loaded.sources, 2)
 	a, b := loaded.sources[0], loaded.sources[1]
-	require.Equal(t, filepath.Join(dir, "a.fb"), a.Path)
-	require.Equal(t, filepath.Join(dir, "b.fb"), b.Path)
+	require.Equal(t, filepath.Join(dir, "a.fb"), a.Path())
+	require.Equal(t, filepath.Join(dir, "b.fb"), b.Path())
 
 	// The merged root has no single source.
 	require.NotContains(t, loaded.nodeSources, core.AstNode(loaded.grammar))
-	wantSources := map[string]*ast.SourceFile{"Greeting": a, "Farewell": b}
+	wantSources := map[string]ast.SourceFile{"Greeting": a, "Farewell": b}
 	wantTexts := map[string]string{"Greeting": `entry Greeting: "hello" Name=ID`, "Farewell": `Farewell: "goodbye" Name=ID`}
 	for _, rule := range loaded.grammar.Rules() {
 		want := wantSources[rule.Name()]
@@ -855,90 +855,90 @@ func TestBuildPassesMultiFileGrammarToPlugin(t *testing.T) {
 	a, b := artifacts.Sources[0], artifacts.Sources[1]
 
 	// The merged root has no source.
-	require.Equal(t, "Multi", g.Name)
+	require.Equal(t, "Multi", g.Name())
 	require.Equal(t, ast.Location{}, g.Location())
-	require.Nil(t, g.Container())
+	requireNilInterface(t, g.Container())
 
-	ifaces := map[string]*ast.Interface{}
-	for _, i := range g.Interfaces {
-		ifaces[i.Name] = i
+	ifaces := map[string]ast.Interface{}
+	for _, i := range g.Interfaces().All() {
+		ifaces[i.Name()] = i
 		require.Same(t, g, i.Container())
 	}
 	// Interfaces in b.fb extend an interface in a.fb.
-	require.Equal(t, []*ast.Interface{ifaces["Expr"]}, ifaces["Num"].Extends)
+	require.Equal(t, []ast.Interface{ifaces["Expr"]}, ifaces["Num"].Extends().Slice())
 	require.Same(t, b, ifaces["Num"].Location().Source)
 	require.Equal(t, "interface Num extends Expr { Value string }", ifaces["Num"].Location().Text())
-	value := ifaces["Num"].Fields[0]
+	value := ifaces["Num"].Fields().At(0)
 	require.Same(t, b, value.Location().Source)
 	require.Equal(t, "Value string", value.Location().Text())
 	// A field type in a.fb refers to an interface in a.fb.
-	exprs := ifaces["Model"].Fields[0]
+	exprs := ifaces["Model"].Fields().At(0)
 	require.Same(t, a, exprs.Location().Source)
-	require.Same(t, ifaces["Expr"], exprs.Type.(*ast.ArrayType).InternalType.(*ast.SimpleType).Type)
+	require.Same(t, ifaces["Expr"], exprs.Type().(ast.ArrayType).InternalType().(ast.SimpleType).Type())
 
-	rules := map[string]*ast.ParserRule{}
-	for _, r := range g.Rules {
-		rules[r.Name] = r
+	rules := map[string]ast.ParserRule{}
+	for _, r := range g.Rules().All() {
+		rules[r.Name()] = r
 	}
 	// A rule in a.fb returns an interface declared in b.fb and vice versa.
-	require.Same(t, ifaces["Expr"], rules["Num"].ReturnType)
+	require.Same(t, ifaces["Expr"], rules["Num"].ReturnType())
 	require.Same(t, a, rules["Num"].Location().Source)
-	require.Same(t, ifaces["Expr"], rules["Expr"].ReturnType)
+	require.Same(t, ifaces["Expr"], rules["Expr"].ReturnType())
 	require.Same(t, b, rules["Expr"].Location().Source)
-	require.True(t, rules["Model"].Entry)
+	require.True(t, rules["Model"].Entry())
 
-	groups := map[string]*ast.TokenGroup{}
-	for _, group := range g.TokenGroups {
-		groups[group.Name] = group
+	groups := map[string]ast.TokenGroup{}
+	for _, group := range g.TokenGroups().All() {
+		groups[group.Name()] = group
 	}
-	num := g.Terminals[0]
-	require.Equal(t, "NUM", num.Name)
+	num := g.Terminals().At(0)
+	require.Equal(t, "NUM", num.Name())
 	// A group in b.fb references a token in a.fb.
-	require.Equal(t, []ast.AbstractTokenRule{num}, groups["Plus"].TokenRefs)
+	require.Equal(t, []ast.AbstractTokenRule{num}, groups["Plus"].TokenRefs().Slice())
 	require.Same(t, b, groups["Plus"].Location().Source)
 
 	// The synthetic operator group is located at its infix rule in b.fb,
 	// although it is attached to the merged root.
 	operators := groups["BinOperator"]
-	require.True(t, operators.Synthetic)
+	require.True(t, operators.Synthetic())
 	require.Same(t, g, operators.Container())
 	require.Same(t, b, operators.Location().Source)
 	require.Equal(t, `infix Bin on Num: "*" > Plus`, operators.Location().Text())
-	require.Equal(t, []ast.AbstractTokenRule{groups["Plus"]}, operators.TokenRefs)
+	require.Equal(t, []ast.AbstractTokenRule{groups["Plus"]}, operators.TokenRefs().Slice())
 	// So is the synthetic body of the infix rule.
-	require.Len(t, g.InfixRules, 1)
-	infix := g.InfixRules[0]
-	body := infix.Body.(*ast.Group)
-	require.True(t, body.Synthetic)
+	require.Equal(t, 1, g.InfixRules().Len())
+	infix := g.InfixRules().At(0)
+	body := infix.Body().(ast.Group)
+	require.True(t, body.Synthetic())
 	require.Same(t, b, body.Location().Source)
 	require.Equal(t, infix.Location(), body.Location())
-	operator := body.Elements[1].(*ast.Group).Elements[0].(*ast.RuleCall)
-	require.True(t, operator.Synthetic)
-	require.Same(t, operators, operator.Rule)
-	require.Same(t, operators.TokenType, operator.TokenType)
+	operator := body.Elements().At(1).(ast.Group).Elements().At(0).(ast.RuleCall)
+	require.True(t, operator.Synthetic())
+	require.Same(t, operators, operator.Rule())
+	require.Same(t, operators.TokenType(), operator.TokenType())
 	require.Same(t, b, operator.Location().Source)
 	require.Same(t, rules["Model"], artifacts.Languages[0].EntryRule)
-	require.Len(t, operators.Keywords, 1)
-	require.True(t, operators.Keywords[0].Synthetic)
-	require.Same(t, b, operators.Keywords[0].Location().Source)
-	require.Equal(t, `"*"`, operators.Keywords[0].Location().Text())
+	require.Equal(t, 1, operators.Keywords().Len())
+	require.True(t, operators.Keywords().At(0).Synthetic())
+	require.Same(t, b, operators.Keywords().At(0).Location().Source)
+	require.Equal(t, `"*"`, operators.Keywords().At(0).Location().Text())
 
 	// Token declarations and token types agree.
-	for _, decl := range []ast.TokenDeclaration{num, g.Terminals[1], groups["Plus"], operators} {
+	for _, decl := range []ast.TokenDeclaration{num, g.Terminals().At(1), groups["Plus"], operators} {
 		var tt tokens.TokenType
 		switch d := decl.(type) {
-		case *ast.TokenDecl:
-			tt = d.TokenType
-		case *ast.TokenGroup:
-			tt = d.TokenType
+		case ast.TokenDecl:
+			tt = d.TokenType()
+		case ast.TokenGroup:
+			tt = d.TokenType()
 		}
 		require.Same(t, tt, artifacts.TokenTypes[tt.Index()])
 		require.Same(t, decl, artifacts.TokenDeclaration(tt))
 	}
-	require.Nil(t, artifacts.TokenDeclaration(artifacts.TokenTypes[0]), "EOF")
+	requireNilInterface(t, artifacts.TokenDeclaration(artifacts.TokenTypes[0]), "EOF")
 	for _, tt := range artifacts.TokenTypes {
 		if tt.Kind() == tokens.KindKeyword {
-			require.Nil(t, artifacts.TokenDeclaration(tt), "keyword %s", tt.Name())
+			requireNilInterface(t, artifacts.TokenDeclaration(tt), "keyword %s", tt.Name())
 		}
 	}
 }
@@ -952,13 +952,13 @@ func TestBuildPassesSingleFileGrammarToPlugin(t *testing.T) {
 	require.Same(t, artifacts.Sources[0], g.Location().Source)
 	require.Equal(t, modeGrammar, g.Location().Text())
 
-	id := g.Terminals[0]
-	require.Equal(t, "ID", id.Name)
-	require.Same(t, id, artifacts.TokenDeclaration(id.TokenType))
-	inner := g.TokenModes[1]
-	hello := g.TokenModes[0].Members[0].(*ast.KeywordUsage)
-	require.Same(t, inner, hello.Command.Mode)
-	require.Nil(t, artifacts.TokenDeclaration(hello.Keyword.TokenType))
+	id := g.Terminals().At(0)
+	require.Equal(t, "ID", id.Name())
+	require.Same(t, id, artifacts.TokenDeclaration(id.TokenType()))
+	inner := g.TokenModes().At(1)
+	hello := g.TokenModes().At(0).Members().At(0).(ast.KeywordUsage)
+	require.Same(t, inner, hello.Command().Mode())
+	requireNilInterface(t, artifacts.TokenDeclaration(hello.Keyword().TokenType()))
 }
 
 // The types span all files: an interface in one file is returned by rules
@@ -980,9 +980,9 @@ func TestBuildPassesTypesToPlugin(t *testing.T) {
 	require.NoError(t, ctx.Build())
 
 	artifacts := plugin.artifacts[0]
-	require.Len(t, artifacts.Types, len(artifacts.Grammar.Interfaces))
+	require.Len(t, artifacts.Types, artifacts.Grammar.Interfaces().Len())
 	for i, typ := range artifacts.Types {
-		require.Same(t, artifacts.Grammar.Interfaces[i], typ.Declaration)
+		require.Same(t, artifacts.Grammar.Interfaces().At(i), typ.Declaration)
 	}
 	// Same order as the generated interfaces.
 	code, err := os.ReadFile(filepath.Join(ctx.Output, "types_gen.go"))
@@ -1011,12 +1011,20 @@ func TestBuildPassesTypesToPlugin(t *testing.T) {
 	require.Equal(t, artifacts.Sources[1], greeting.Declaration.Location().Source)
 
 	require.Len(t, greeting.ReturnedBy, 2)
-	returnedBy := map[string]*ast.ParserRule{}
+	returnedBy := map[string]ast.ParserRule{}
 	for _, r := range greeting.ReturnedBy {
-		returnedBy[r.Name] = r
+		returnedBy[r.Name()] = r
 		require.Same(t, artifacts.Sources[2], r.Location().Source)
 	}
 	require.Same(t, artifacts.Languages[0].EntryRule, returnedBy["Greeting"])
-	require.Same(t, greeting.Declaration, returnedBy["Other"].ReturnType)
+	require.Same(t, greeting.Declaration, returnedBy["Other"].ReturnType())
 	require.Empty(t, named.ReturnedBy)
+}
+
+// requireNilInterface asserts that v is a nil interface. Unlike require.Nil,
+// it fails for an interface holding a nil pointer, which an artifact getter
+// must never return.
+func requireNilInterface(t *testing.T, v any, msgAndArgs ...any) {
+	t.Helper()
+	require.True(t, v == nil, append([]any{"expected a nil interface, got %#v", v}, msgAndArgs...)...)
 }

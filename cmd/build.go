@@ -288,14 +288,14 @@ type loadedGrammar struct {
 	// grammar is the combined grammar, see [parseAndMerge].
 	grammar grammar.Grammar
 	// sources are the grammar files, sorted by path.
-	sources []*ast.SourceFile
+	sources []ast.SourceFile
 	// nodeSources maps every parsed node to the file it was parsed from. It is
 	// recorded before merging, which moves all nodes into one fake document.
 	// The merged root of a multi-file grammar has no entry, and neither have
 	// nodes created later by infix expansion: the rule bodies can find their
 	// file via their InfixRule container, but the synthesized operator token
 	// groups are attached to the grammar root.
-	nodeSources map[core.AstNode]*ast.SourceFile
+	nodeSources map[core.AstNode]ast.SourceFile
 }
 
 // loadGrammarDir implements [LoadGrammarDir] and keeps the source files.
@@ -325,13 +325,13 @@ func parseAndMerge(files []string) (*loadedGrammar, error) {
 	documents := sc.MustGet[workspace.DocumentManager]()
 
 	docs := make([]*core.Document, 0, len(files))
-	sources := make([]*ast.SourceFile, 0, len(files))
+	sources := make([]ast.SourceFile, 0, len(files))
 	for _, path := range files {
 		text, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
-		sources = append(sources, ast.NewSourceFile(path, string(text)))
+		sources = append(sources, artifacts.NewSourceFile(path, string(text)))
 		file := textdoc.NewFile(core.FileURI(path).DocumentURI(), "fb", 0, string(text))
 		doc := core.NewDocument(file)
 		documents.Set(doc)
@@ -347,7 +347,7 @@ func parseAndMerge(files []string) (*loadedGrammar, error) {
 	}
 
 	grammars := make([]grammar.Grammar, 0, len(docs))
-	nodeSources := map[core.AstNode]*ast.SourceFile{}
+	nodeSources := map[core.AstNode]ast.SourceFile{}
 	for i, doc := range docs {
 		g, ok := doc.Root.(grammar.Grammar)
 		if !ok {

@@ -43,15 +43,15 @@ func Languages(configs []LanguageConfig) []*pluginapi.Language {
 // EntryRules returns the mirrors of the entry parser rules of the languages,
 // index-aligned to entries. g and root are the grammar and its mirror, see
 // [Grammar]; every entry must be one of g.Rules().
-func EntryRules(g grammar.Grammar, root *ast.Grammar, entries []grammar.ParserRule) ([]*ast.ParserRule, error) {
-	rules := make([]*ast.ParserRule, len(entries))
+func EntryRules(g grammar.Grammar, root ast.Grammar, entries []grammar.ParserRule) ([]ast.ParserRule, error) {
+	rules := make([]ast.ParserRule, len(entries))
 	for i, entry := range entries {
-		// root.Rules is converted from g.Rules() in order.
+		// root.Rules() is converted from g.Rules() in order.
 		index := slices.Index(g.Rules(), entry)
-		if index < 0 || index >= len(root.Rules) {
+		if index < 0 || index >= root.Rules().Len() {
 			return nil, fmt.Errorf("entry rule %s is not a rule of the grammar", entry.Name())
 		}
-		rules[i] = root.Rules[index]
+		rules[i] = root.Rules().At(index)
 	}
 	return rules, nil
 }

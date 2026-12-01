@@ -128,14 +128,14 @@
 //
 // An [ast.Location] is a byte range: Start and End are byte offsets into the
 // Text of its [ast.SourceFile], as produced by the parser, so
-// Source.Text[Start:End] (or [ast.Location.Text]) is the located text. To
+// Source.Text()[Start:End] (or [ast.Location.Text]) is the located text. To
 // report a position to users, convert an offset with
 // [ast.SourceFile.LineColumn], which returns a 1-based line and a 1-based
 // column counted in runes, not bytes:
 //
 //	loc := rule.Location()
 //	line, col := loc.Source.LineColumn(loc.Start)
-//	fmt.Printf("%s:%d:%d: %s\n", loc.Source.Path, line, col, rule.Name)
+//	fmt.Printf("%s:%d:%d: %s\n", loc.Source.Path(), line, col, rule.Name())
 //
 // The source tokens of the grammar files are not part of the API: there is
 // no token stream and no per-token node. Node values are plain Go values
@@ -177,9 +177,9 @@
 // The plugin API does not depend on the generator: the conversion from the
 // generator's internal data lives in internal/artifacts and is called by
 // [typefox.dev/fastbelt/cmd]. The only exception is the dependency-free hook
-// package internal/artifacts/astinit, which pluginapi/ast and pluginapi
-// import to let the conversion set unexported state (the container and
-// location of AST nodes, the map behind [BuildArtifacts.TokenDeclaration]).
+// package internal/artifacts/astinit, which pluginapi imports to let the
+// build set unexported state (the map behind
+// [BuildArtifacts.TokenDeclaration]).
 // Being internal, it cannot be imported outside the Fastbelt module, so
 // plugins cannot change that state; plugins inside the module (see
 // [typefox.dev/fastbelt/plugins]) must not import it either.

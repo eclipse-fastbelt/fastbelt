@@ -43,10 +43,10 @@ type BuildArtifacts struct {
 	// at least one.
 	TokenModes []tokens.TokenMode
 	// Sources are the .fb grammar files of the build, sorted by path.
-	Sources []*ast.SourceFile
+	Sources []ast.SourceFile
 	// Grammar is the AST of the merged grammar of all Sources, after infix
 	// expansion. See the [ast] package documentation.
-	Grammar *ast.Grammar
+	Grammar ast.Grammar
 	// Types are the types of the interfaces declared in Grammar, in
 	// declaration order (Types[i].Declaration == Grammar.Interfaces[i]),
 	// which is also the order of the generated Go interfaces.
@@ -58,9 +58,9 @@ type BuildArtifacts struct {
 }
 
 // TokenDeclaration returns the declaration of a token type in
-// [BuildArtifacts.Grammar]: the *[ast.TokenDecl] of a regexp token type, the
-// *[ast.TokenGroup] of a group (also a synthetic one), or the first
-// *[ast.TokenDecl] of a keyword declared with token A: "a" (see
+// [BuildArtifacts.Grammar]: the [ast.TokenDecl] of a regexp token type, the
+// [ast.TokenGroup] of a group (also a synthetic one), or the first
+// [ast.TokenDecl] of a keyword declared with token A: "a" (see
 // [tokens.TokenType] for the order of such declarations). It returns nil for
 // EOF and for keywords without a token declaration.
 //

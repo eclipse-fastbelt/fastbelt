@@ -73,7 +73,7 @@ func TestEntryRules(t *testing.T) {
 	model, leaf := byName["Model"], byName["Leaf"]
 	rules, err := EntryRules(c.g, c.root, []grammar.ParserRule{leaf, model})
 	require.NoError(t, err)
-	require.Equal(t, []*ast.ParserRule{rule(t, c.root, "Leaf"), rule(t, c.root, "Model")}, rules)
+	require.Equal(t, []ast.ParserRule{rule(t, c.root, "Leaf"), rule(t, c.root, "Model")}, rules)
 
 	_, err = EntryRules(c.g, c.root, []grammar.ParserRule{grammar.NewParserRule()})
 	require.ErrorContains(t, err, "is not a rule of the grammar")
