@@ -21,7 +21,7 @@ import (
 // The type hierarchy and fields follow the generator ([generator.AllExtends],
 // [generator.AllFields]) and the rule return types [grammar.FindReturnType],
 // so they match the generated Go code.
-func Types(g grammar.Grammar, root ast.Grammar) ([]*types.Type, error) {
+func Types(g grammar.Grammar, root ast.Grammar) ([]types.Type, error) {
 	ifaces := g.Interfaces()
 	rules := g.Rules()
 	// root is converted from g in order, see [grammarConverter.grammar].
@@ -29,25 +29,26 @@ func Types(g grammar.Grammar, root ast.Grammar) ([]*types.Type, error) {
 		return nil, errors.New("grammar mirror does not match the grammar")
 	}
 
-	result := make([]*types.Type, len(ifaces))
-	byIface := make(map[grammar.Interface]*types.Type, len(ifaces))
-	byName := make(map[string]*types.Type, len(ifaces))
-	byDecl := make(map[ast.Interface]*types.Type, len(ifaces))
-	fields := map[grammar.Field]*types.Field{}
+	impls := make([]*typeImpl, len(ifaces))
+	byIface := make(map[grammar.Interface]*typeImpl, len(ifaces))
+	byName := make(map[string]*typeImpl, len(ifaces))
+	byDecl := make(map[ast.Interface]types.Type, len(ifaces))
+	fields := map[grammar.Field]*typesFieldImpl{}
 	for i, iface := range ifaces {
 		decl := root.Interfaces().At(i)
 		if decl.Name() != iface.Name() || decl.Fields().Len() != len(iface.Fields()) {
 			return nil, fmt.Errorf("interface %s does not match its mirror", iface.Name())
 		}
-		typ := &types.Type{Name: decl.Name(), Declaration: decl}
-		result[i] = typ
+		typ := &typeImpl{name: decl.Name(), declaration: decl}
+		impls[i] = typ
 		byIface[iface] = typ
-		byName[typ.Name] = typ
+		byName[typ.name] = typ
 		byDecl[decl] = typ
-		typ.OwnFields = make([]*types.Field, decl.Fields().Len())
+		typ.ownFields = make([]types.Field, decl.Fields().Len())
 		for j, f := range decl.Fields().All() {
-			typ.OwnFields[j] = &types.Field{Name: f.Name(), Owner: typ, Declaration: f}
-			fields[iface.Fields()[j]] = typ.OwnFields[j]
+			field := &typesFieldImpl{name: f.Name(), owner: typ, declaration: f}
+			typ.ownFields[j] = field
+			fields[iface.Fields()[j]] = field
 		}
 	}
 
@@ -58,35 +59,36 @@ func Types(g grammar.Grammar, root ast.Grammar) ([]*types.Type, error) {
 		}
 	}
 	for i, iface := range ifaces {
-		typ := result[i]
-		for ext := range typ.Declaration.Extends().Values() {
-			super := byDecl[ext]
-			if super == nil {
-				fail(fmt.Errorf("interface %s extends an interface that is not part of the grammar", typ.Name))
+		typ := impls[i]
+		for ext := range typ.declaration.Extends().Values() {
+			super, ok := byDecl[ext].(*typeImpl)
+			if !ok {
+				fail(fmt.Errorf("interface %s extends an interface that is not part of the grammar", typ.name))
 				continue
 			}
-			typ.Extends = append(typ.Extends, super)
-			super.Subtypes = append(super.Subtypes, typ)
+			typ.extends = append(typ.extends, super)
+			super.subtypes = append(super.subtypes, typ)
 		}
 		for _, name := range generator.AllExtends(g, iface) {
 			super := byName[name]
 			if super == nil {
-				fail(fmt.Errorf("interface %s extends unknown interface %s", typ.Name, name))
+				fail(fmt.Errorf("interface %s extends unknown interface %s", typ.name, name))
 				continue
 			}
-			typ.AllSupertypes = append(typ.AllSupertypes, super)
+			typ.allSupertypes = append(typ.allSupertypes, super)
 		}
 		for _, f := range generator.AllFields(iface) {
 			field := fields[f]
 			if field == nil {
-				fail(fmt.Errorf("interface %s inherits field %s from an interface that is not part of the grammar", typ.Name, f.Name()))
+				fail(fmt.Errorf("interface %s inherits field %s from an interface that is not part of the grammar", typ.name, f.Name()))
 				continue
 			}
-			typ.AllFields = append(typ.AllFields, field)
+			typ.allFields = append(typ.allFields, field)
 		}
-		for _, field := range typ.OwnFields {
-			field.Type = fieldType(field.Declaration.Type(), byDecl, func(e error) {
-				fail(fmt.Errorf("field %s.%s: %w", typ.Name, field.Name, e))
+		for _, f := range typ.ownFields {
+			field := f.(*typesFieldImpl)
+			field.typ = fieldType(field.declaration.Type(), byDecl, func(e error) {
+				fail(fmt.Errorf("field %s.%s: %w", typ.name, field.name, e))
 			})
 		}
 	}
@@ -102,18 +104,23 @@ func Types(g grammar.Grammar, root ast.Grammar) ([]*types.Type, error) {
 			fail(fmt.Errorf("rule %s returns %s, which is not part of the grammar", r.Name(), returnType.Name()))
 			continue
 		}
-		typ.ReturnedBy = append(typ.ReturnedBy, root.Rules().At(i))
+		typ.returnedBy = append(typ.returnedBy, root.Rules().At(i))
 	}
 	if err != nil {
 		return nil, err
+	}
+	result := make([]types.Type, len(impls))
+	for i, typ := range impls {
+		result[i] = typ
 	}
 	return result, nil
 }
 
 // fieldType describes the field type ft; targets maps the interface mirrors
-// to their types.
-func fieldType(ft ast.FieldType, targets map[ast.Interface]*types.Type, fail func(error)) *types.FieldType {
-	target := func(decl ast.Interface) *types.Type {
+// to their types. It returns nil (a nil interface) after reporting an error
+// through fail.
+func fieldType(ft ast.FieldType, targets map[ast.Interface]types.Type, fail func(error)) types.FieldType {
+	target := func(decl ast.Interface) types.Type {
 		typ := targets[decl]
 		if typ == nil {
 			fail(errors.New("type is not an interface of the grammar"))
@@ -122,13 +129,13 @@ func fieldType(ft ast.FieldType, targets map[ast.Interface]*types.Type, fail fun
 	}
 	switch ft := ft.(type) {
 	case ast.PrimitiveType:
-		return &types.FieldType{Kind: types.KindPrimitive, Primitive: ft.Type(), Declaration: ft}
+		return &typesFieldTypeImpl{kind: types.KindPrimitive, primitive: ft.Type(), declaration: ft}
 	case ast.SimpleType:
-		return &types.FieldType{Kind: types.KindNode, Target: target(ft.Type()), Declaration: ft}
+		return &typesFieldTypeImpl{kind: types.KindNode, target: target(ft.Type()), declaration: ft}
 	case ast.ReferenceType:
-		return &types.FieldType{Kind: types.KindReference, Target: target(ft.Type()), Declaration: ft}
+		return &typesFieldTypeImpl{kind: types.KindReference, target: target(ft.Type()), declaration: ft}
 	case ast.ArrayType:
-		return &types.FieldType{Kind: types.KindArray, Element: fieldType(ft.InternalType(), targets, fail), Declaration: ft}
+		return &typesFieldTypeImpl{kind: types.KindArray, element: fieldType(ft.InternalType(), targets, fail), declaration: ft}
 	default:
 		fail(fmt.Errorf("unknown field type %T", ft))
 		return nil

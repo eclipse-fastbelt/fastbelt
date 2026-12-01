@@ -23,4 +23,15 @@
 // [Field.Declaration], [FieldType.Declaration]), but never up to
 // [typefox.dev/fastbelt/pluginapi]. Supertypes and subtypes link to each
 // other, so the types form a graph with cycles.
+//
+// # Read-only, sealed interfaces
+//
+// All artifacts of this package are interfaces with getters; lists are
+// returned as read-only [typefox.dev/fastbelt/util/collections.List] values.
+// The interfaces are sealed by an unexported marker method, which Fastbelt's
+// implementations get by embedding the matching seal type, such as
+// [TypeSeal]. Plugins neither implement the interfaces nor use the seals.
+// Implementations are always pointers, so the same artifact is always the
+// same interface value: artifacts can be compared with == and used as map
+// keys.
 package types

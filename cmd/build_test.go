@@ -982,7 +982,7 @@ func TestBuildPassesTypesToPlugin(t *testing.T) {
 	artifacts := plugin.artifacts[0]
 	require.Len(t, artifacts.Types, artifacts.Grammar.Interfaces().Len())
 	for i, typ := range artifacts.Types {
-		require.Same(t, artifacts.Grammar.Interfaces().At(i), typ.Declaration)
+		require.Same(t, artifacts.Grammar.Interfaces().At(i), typ.Declaration())
 	}
 	// Same order as the generated interfaces.
 	code, err := os.ReadFile(filepath.Join(ctx.Output, "types_gen.go"))
@@ -990,12 +990,12 @@ func TestBuildPassesTypesToPlugin(t *testing.T) {
 	declared := regexp.MustCompile(`(?m)^type (\w+) interface \{`).FindAllStringSubmatch(string(code), -1)
 	require.Len(t, declared, len(artifacts.Types))
 	for i, typ := range artifacts.Types {
-		require.Equal(t, declared[i][1], typ.Name)
+		require.Equal(t, declared[i][1], typ.Name())
 	}
 
-	var greeting, named *types.Type
+	var greeting, named types.Type
 	for _, typ := range artifacts.Types {
-		switch typ.Name {
+		switch typ.Name() {
 		case "Greeting":
 			greeting = typ
 		case "Named":
@@ -1004,21 +1004,21 @@ func TestBuildPassesTypesToPlugin(t *testing.T) {
 	}
 	require.NotNil(t, greeting)
 	require.NotNil(t, named)
-	require.Equal(t, []*types.Type{named}, greeting.Extends)
-	require.Equal(t, []*types.Type{greeting}, named.Subtypes)
-	require.Equal(t, []*types.Field{named.OwnFields[0], greeting.OwnFields[0]}, greeting.AllFields)
-	require.Same(t, named, greeting.OwnFields[0].Type.Target)
-	require.Equal(t, artifacts.Sources[1], greeting.Declaration.Location().Source)
+	require.Equal(t, []types.Type{named}, greeting.Extends().Slice())
+	require.Equal(t, []types.Type{greeting}, named.Subtypes().Slice())
+	require.Equal(t, []types.Field{named.OwnFields().At(0), greeting.OwnFields().At(0)}, greeting.AllFields().Slice())
+	require.Same(t, named, greeting.OwnFields().At(0).Type().Target())
+	require.Equal(t, artifacts.Sources[1], greeting.Declaration().Location().Source)
 
-	require.Len(t, greeting.ReturnedBy, 2)
+	require.Equal(t, 2, greeting.ReturnedBy().Len())
 	returnedBy := map[string]ast.ParserRule{}
-	for _, r := range greeting.ReturnedBy {
+	for r := range greeting.ReturnedBy().Values() {
 		returnedBy[r.Name()] = r
 		require.Same(t, artifacts.Sources[2], r.Location().Source)
 	}
 	require.Same(t, artifacts.Languages[0].EntryRule, returnedBy["Greeting"])
-	require.Same(t, greeting.Declaration, returnedBy["Other"].ReturnType())
-	require.Empty(t, named.ReturnedBy)
+	require.Same(t, greeting.Declaration(), returnedBy["Other"].ReturnType())
+	require.Zero(t, named.ReturnedBy().Len())
 }
 
 // requireNilInterface asserts that v is a nil interface. Unlike require.Nil,
