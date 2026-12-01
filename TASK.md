@@ -77,9 +77,14 @@ The ast unions expose what all their members share:
 
 ## Implementations and construction
 
-- Implementations are **unexported structs with exported fields** in `internal/artifacts`, next to the converter.
-  The converter fills fields directly and wires cycles (container, subtypes ↔ supertypes, `Command.Target`) by
-  assigning fields.
+- Implementations are **unexported structs with unexported fields** in `internal/artifacts`, next to the converter
+  (a struct cannot have a field and a method of the same name). They are named `<type>Impl` (e.g.
+  `tokenTypeImpl`) to avoid clashes with helpers, and each has a compile-time assertion
+  (`var _ tokens.TokenType = (*tokenTypeImpl)(nil)`). The converter fills fields directly and wires cycles
+  (container, subtypes ↔ supertypes, `Command.Target`) by assigning fields.
+- Links to other artifacts are stored as **interface-typed fields**, so an absent link is a nil interface.
+  Tests check absent links with `requireNilInterface` (`internal/artifacts/helpers_test.go`), not `require.Nil`,
+  which also accepts a nil pointer wrapped in an interface.
 - Container, location and the token-declaration map become ordinary implementation fields.
   **`internal/artifacts/astinit` is deleted**, as are `pluginapi/ast/hooks.go` and the `init()` in
   `pluginapi/pluginapi.go`.

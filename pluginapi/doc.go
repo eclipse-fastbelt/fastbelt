@@ -27,8 +27,8 @@
 //		}
 //		var b strings.Builder
 //		for _, tt := range artifacts.TokenTypes {
-//			if tt.Kind == tokens.KindKeyword {
-//				fmt.Fprintln(&b, tt.Keyword)
+//			if tt.Kind() == tokens.KindKeyword {
+//				fmt.Fprintln(&b, tt.Keyword())
 //			}
 //		}
 //		return os.WriteFile(out, []byte(b.String()), 0o644)

@@ -36,7 +36,7 @@ type TokenDecl struct {
 	// TokenType is the token type the declaration produces. A declaration
 	// with keyword content (token A: "a") shares the token type of its
 	// keyword, see [tokens.TokenType].
-	TokenType *tokens.TokenType
+	TokenType tokens.TokenType
 }
 
 // TokenContent is the content of a [TokenDecl]: *[RegexpTokenContent] or
@@ -71,7 +71,7 @@ type Keyword struct {
 	Value string
 	// TokenType is the token type matching the keyword. Keywords with the
 	// same value share one token type.
-	TokenType *tokens.TokenType
+	TokenType tokens.TokenType
 	// Synthetic reports whether the keyword was created by infix expansion
 	// (an operator in the synthetic operator group of an infix rule). Its
 	// location is the one of the operator it was copied from.
@@ -100,7 +100,7 @@ type TokenGroup struct {
 	// the surrounding slashes.
 	KeywordSelectors []string
 	// TokenType is the token type the group produces.
-	TokenType *tokens.TokenType
+	TokenType tokens.TokenType
 	// Synthetic reports whether the group is the operator group of an infix
 	// rule, created by infix expansion. Its location is the one of the infix
 	// rule.

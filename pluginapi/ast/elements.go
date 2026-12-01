@@ -124,7 +124,7 @@ type RuleCall struct {
 	// TokenType is the token type the call consumes if Rule is a
 	// *[TokenDecl] or *[TokenGroup] (their TokenType), and nil if Rule is a
 	// parser, composite or infix rule.
-	TokenType *tokens.TokenType
+	TokenType tokens.TokenType
 	// Synthetic reports whether the call was created by infix expansion as
 	// part of the body of an [InfixRule]: an operand call, located at the
 	// operand call of the infix rule, or the operator call to the synthetic

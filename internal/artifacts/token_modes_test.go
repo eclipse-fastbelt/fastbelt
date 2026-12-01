@@ -6,6 +6,7 @@ package artifacts
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,9 +21,9 @@ import (
 
 // modesResult holds the converted token types and modes of a grammar.
 type modesResult struct {
-	tts     []*tokens.TokenType
-	modes   []*tokens.TokenMode
-	entries []*tokens.TokenMode
+	tts     []tokens.TokenType
+	modes   []tokens.TokenMode
+	entries []tokens.TokenMode
 }
 
 // languageConfig configures one language for [tokenModesOf]: its entry rule and
@@ -57,7 +58,7 @@ func tokenModesOf(t *testing.T, text string, langs ...languageConfig) modesResul
 	requireModeInvariants(t, tts, modes)
 	require.Len(t, entries, len(langs))
 	for _, entry := range entries {
-		require.Contains(t, modes, entry)
+		require.True(t, slices.Contains(modes, entry), "entry mode %q", entry.Name())
 	}
 	return modesResult{tts: tts, modes: modes, entries: entries}
 }
@@ -83,31 +84,31 @@ func tokenModesOfFiles(t *testing.T, header string, paths []string, langs ...lan
 
 // requireModeInvariants asserts the index and linking invariants every mode
 // list must hold.
-func requireModeInvariants(t *testing.T, tts []*tokens.TokenType, modes []*tokens.TokenMode) {
+func requireModeInvariants(t *testing.T, tts []tokens.TokenType, modes []tokens.TokenMode) {
 	t.Helper()
 	require.NotEmpty(t, modes)
 	for i, mode := range modes {
-		require.Equal(t, i, mode.Index, "mode %q", mode.Name)
-		for _, member := range mode.Members {
-			tt := member.TokenType
-			require.Same(t, tts[tt.Index], tt, "mode %q", mode.Name)
-			require.NotEqual(t, tokens.KindGroup, tt.Kind)
-			require.NotEqual(t, tokens.KindEOF, tt.Kind)
-			if cmd := member.Command; cmd != nil {
-				if cmd.Kind == tokens.CommandPop {
-					require.Nil(t, cmd.Target)
+		require.Equal(t, i, mode.Index(), "mode %q", mode.Name())
+		for member := range mode.Members().Values() {
+			tt := member.TokenType()
+			require.Same(t, tts[tt.Index()], tt, "mode %q", mode.Name())
+			require.NotEqual(t, tokens.KindGroup, tt.Kind())
+			require.NotEqual(t, tokens.KindEOF, tt.Kind())
+			if cmd := member.Command(); cmd != nil {
+				if cmd.Kind() == tokens.CommandPop {
+					requireNilInterface(t, cmd.Target())
 				} else {
-					require.Same(t, modes[cmd.Target.Index], cmd.Target)
+					require.Same(t, modes[cmd.Target().Index()], cmd.Target())
 				}
 			}
 		}
 	}
 }
 
-func modeByName(t *testing.T, modes []*tokens.TokenMode, name string) *tokens.TokenMode {
+func modeByName(t *testing.T, modes []tokens.TokenMode, name string) tokens.TokenMode {
 	t.Helper()
 	for _, mode := range modes {
-		if mode.Name == name {
+		if mode.Name() == name {
 			return mode
 		}
 	}
@@ -115,31 +116,44 @@ func modeByName(t *testing.T, modes []*tokens.TokenMode, name string) *tokens.To
 	return nil
 }
 
-func modeNames(modes []*tokens.TokenMode) []string {
+func modeNames(modes []tokens.TokenMode) []string {
 	result := make([]string, len(modes))
 	for i, mode := range modes {
-		result[i] = mode.Name
+		result[i] = mode.Name()
 	}
 	return result
 }
 
-func memberNames(mode *tokens.TokenMode) []string {
-	result := make([]string, len(mode.Members))
-	for i, member := range mode.Members {
-		result[i] = member.TokenType.Name
+func memberNames(mode tokens.TokenMode) []string {
+	result := make([]string, 0, mode.Members().Len())
+	for member := range mode.Members().Values() {
+		result = append(result, member.TokenType().Name())
 	}
 	return result
 }
 
-func modeMember(t *testing.T, mode *tokens.TokenMode, name string) *tokens.TokenModeMember {
+func modeMember(t *testing.T, mode tokens.TokenMode, name string) tokens.TokenModeMember {
 	t.Helper()
-	for _, m := range mode.Members {
-		if m.TokenType.Name == name {
+	for m := range mode.Members().Values() {
+		if m.TokenType().Name() == name {
 			return m
 		}
 	}
-	require.Failf(t, "member not found", "%q in mode %q", name, mode.Name)
+	require.Failf(t, "member not found", "%q in mode %q", name, mode.Name())
 	return nil
+}
+
+// requireCommand asserts the kind and target of a token command; target is
+// nil for a pop command.
+func requireCommand(t *testing.T, cmd tokens.TokenCommand, kind tokens.CommandKind, target tokens.TokenMode) {
+	t.Helper()
+	require.NotNil(t, cmd)
+	require.Equal(t, kind, cmd.Kind())
+	if target == nil {
+		requireNilInterface(t, cmd.Target())
+	} else {
+		require.Same(t, target, cmd.Target())
+	}
 }
 
 func TestTokenModesWithoutDeclaredModesSingleLanguage(t *testing.T) {
@@ -157,15 +171,15 @@ func TestTokenModesWithoutDeclaredModesSingleLanguage(t *testing.T) {
 
 	require.Len(t, r.modes, 1)
 	mode := r.modes[0]
-	require.Equal(t, "default", mode.Name)
-	require.False(t, mode.Synthetic)
+	require.Equal(t, "default", mode.Name())
+	require.False(t, mode.Synthetic())
 	// A single language keeps all token types, reachable or not.
 	require.Equal(t, []string{"end", "unused", "ID", "INT", "WS", "SL_COMMENT"}, memberNames(mode))
-	require.Equal(t, tokens.ModifierNone, modeMember(t, mode, "ID").Modifier)
-	require.Equal(t, tokens.ModifierHidden, modeMember(t, mode, "WS").Modifier)
-	require.Equal(t, tokens.ModifierComment, modeMember(t, mode, "SL_COMMENT").Modifier)
-	for _, m := range mode.Members {
-		require.Nil(t, m.Command)
+	require.Equal(t, tokens.ModifierNone, modeMember(t, mode, "ID").Modifier())
+	require.Equal(t, tokens.ModifierHidden, modeMember(t, mode, "WS").Modifier())
+	require.Equal(t, tokens.ModifierComment, modeMember(t, mode, "SL_COMMENT").Modifier())
+	for m := range mode.Members().Values() {
+		requireNilInterface(t, m.Command())
 	}
 	require.Same(t, mode, r.entries[0])
 }
@@ -185,12 +199,12 @@ func TestTokenModesWithoutDeclaredModesSeveralLanguages(t *testing.T) {
 
 	require.Equal(t, []string{"Farewell", "Greeting"}, modeNames(r.modes))
 	for _, mode := range r.modes {
-		require.True(t, mode.Synthetic, mode.Name)
+		require.True(t, mode.Synthetic(), mode.Name())
 	}
 	// Only reachable token types, plus hidden and comment tokens.
 	require.Equal(t, []string{"goodbye", "INT", "WS", "SL_COMMENT"}, memberNames(r.modes[0]))
 	require.Equal(t, []string{"hello", "ID", "WS", "SL_COMMENT"}, memberNames(r.modes[1]))
-	require.Equal(t, tokens.ModifierHidden, modeMember(t, r.modes[1], "WS").Modifier)
+	require.Equal(t, tokens.ModifierHidden, modeMember(t, r.modes[1], "WS").Modifier())
 	require.Same(t, r.modes[0], r.entries[0])
 	require.Same(t, r.modes[1], r.entries[1])
 }
@@ -201,11 +215,11 @@ func TestTokenModesDeclaredModesMatchGeneratedLanguage(t *testing.T) {
 	r := tokenModesOf(t, string(text), languageConfig{entry: "Model"})
 
 	require.Equal(t, []string{"default", "IN_STRING", "IN_INTERPOLATION"}, modeNames(r.modes))
-	require.Equal(t, token_modes.TokenMode_default, modeByName(t, r.modes, "default").Index)
-	require.Equal(t, token_modes.TokenMode_IN_STRING, modeByName(t, r.modes, "IN_STRING").Index)
-	require.Equal(t, token_modes.TokenMode_IN_INTERPOLATION, modeByName(t, r.modes, "IN_INTERPOLATION").Index)
+	require.Equal(t, token_modes.TokenMode_default, modeByName(t, r.modes, "default").Index())
+	require.Equal(t, token_modes.TokenMode_IN_STRING, modeByName(t, r.modes, "IN_STRING").Index())
+	require.Equal(t, token_modes.TokenMode_IN_INTERPOLATION, modeByName(t, r.modes, "IN_INTERPOLATION").Index())
 	for _, mode := range r.modes {
-		require.False(t, mode.Synthetic, mode.Name)
+		require.False(t, mode.Synthetic(), mode.Name())
 	}
 	def, inString, inInterpolation := r.modes[0], r.modes[1], r.modes[2]
 	require.Same(t, def, r.entries[0])
@@ -216,17 +230,17 @@ func TestTokenModesDeclaredModesMatchGeneratedLanguage(t *testing.T) {
 	require.Equal(t, []string{"`", "#{", "STRING_CONTENT"}, memberNames(inString))
 	require.Equal(t, []string{"}", "`", "+", "(", ")", "ID", "INT", "WS", "SL_COMMENT", "ML_COMMENT"}, memberNames(inInterpolation))
 
-	require.Equal(t, &tokens.TokenCommand{Kind: tokens.CommandPush, Target: inString}, modeMember(t, def, "`").Command)
-	require.Equal(t, &tokens.TokenCommand{Kind: tokens.CommandPop}, modeMember(t, inString, "`").Command)
-	require.Equal(t, &tokens.TokenCommand{Kind: tokens.CommandPush, Target: inInterpolation}, modeMember(t, inString, "#{").Command)
-	require.Equal(t, &tokens.TokenCommand{Kind: tokens.CommandPop}, modeMember(t, inInterpolation, "}").Command)
-	require.Nil(t, modeMember(t, def, "ID").Command)
+	requireCommand(t, modeMember(t, def, "`").Command(), tokens.CommandPush, inString)
+	requireCommand(t, modeMember(t, inString, "`").Command(), tokens.CommandPop, nil)
+	requireCommand(t, modeMember(t, inString, "#{").Command(), tokens.CommandPush, inInterpolation)
+	requireCommand(t, modeMember(t, inInterpolation, "}").Command(), tokens.CommandPop, nil)
+	requireNilInterface(t, modeMember(t, def, "ID").Command())
 
 	// The modes apply the modifiers; the declarations have none.
-	require.Equal(t, tokens.ModifierNone, modeMember(t, def, "WS").TokenType.Modifier)
-	require.Equal(t, tokens.ModifierHidden, modeMember(t, def, "WS").Modifier)
-	require.Equal(t, tokens.ModifierComment, modeMember(t, inInterpolation, "SL_COMMENT").Modifier)
-	require.Equal(t, tokens.ModifierNone, modeMember(t, inString, "STRING_CONTENT").Modifier)
+	require.Equal(t, tokens.ModifierNone, modeMember(t, def, "WS").TokenType().Modifier())
+	require.Equal(t, tokens.ModifierHidden, modeMember(t, def, "WS").Modifier())
+	require.Equal(t, tokens.ModifierComment, modeMember(t, inInterpolation, "SL_COMMENT").Modifier())
+	require.Equal(t, tokens.ModifierNone, modeMember(t, inString, "STRING_CONTENT").Modifier())
 }
 
 func TestTokenModesDeclaredModesPerLanguageMatchGeneratedLanguage(t *testing.T) {
@@ -238,10 +252,10 @@ func TestTokenModesDeclaredModesPerLanguageMatchGeneratedLanguage(t *testing.T) 
 
 	// The implicit default mode is dropped.
 	require.Equal(t, []string{"FarewellMode", "GreetingMode"}, modeNames(r.modes))
-	require.Equal(t, multilang.TokenMode_FarewellMode, modeByName(t, r.modes, "FarewellMode").Index)
-	require.Equal(t, multilang.TokenMode_GreetingMode, modeByName(t, r.modes, "GreetingMode").Index)
-	require.Equal(t, "GreetingMode", r.entries[0].Name)
-	require.Equal(t, "FarewellMode", r.entries[1].Name)
+	require.Equal(t, multilang.TokenMode_FarewellMode, modeByName(t, r.modes, "FarewellMode").Index())
+	require.Equal(t, multilang.TokenMode_GreetingMode, modeByName(t, r.modes, "GreetingMode").Index())
+	require.Equal(t, "GreetingMode", r.entries[0].Name())
+	require.Equal(t, "FarewellMode", r.entries[1].Name())
 	require.Equal(t, []string{"hello", "ID", "WS"}, memberNames(r.entries[0]))
 }
 
@@ -277,14 +291,14 @@ func TestTokenModesModeCommandAndModifierOverrides(t *testing.T) {
 
 	require.Equal(t, []string{"begin", "WS", "SL_COMMENT"}, memberNames(outer))
 	require.Equal(t, []string{"end", "ID", "WS", "SL_COMMENT"}, memberNames(inner))
-	require.Equal(t, &tokens.TokenCommand{Kind: tokens.CommandMode, Target: inner}, modeMember(t, outer, "begin").Command)
-	require.Equal(t, &tokens.TokenCommand{Kind: tokens.CommandMode, Target: outer}, modeMember(t, inner, "end").Command)
+	requireCommand(t, modeMember(t, outer, "begin").Command(), tokens.CommandMode, inner)
+	requireCommand(t, modeMember(t, inner, "end").Command(), tokens.CommandMode, outer)
 
-	require.Equal(t, tokens.ModifierHidden, modeMember(t, outer, "WS").Modifier)
-	require.Equal(t, tokens.ModifierNone, modeMember(t, inner, "WS").Modifier)
+	require.Equal(t, tokens.ModifierHidden, modeMember(t, outer, "WS").Modifier())
+	require.Equal(t, tokens.ModifierNone, modeMember(t, inner, "WS").Modifier())
 	// A plain usage keeps the modifier of the declaration, an explicit one overrides it.
-	require.Equal(t, tokens.ModifierComment, modeMember(t, outer, "SL_COMMENT").Modifier)
-	require.Equal(t, tokens.ModifierHidden, modeMember(t, inner, "SL_COMMENT").Modifier)
+	require.Equal(t, tokens.ModifierComment, modeMember(t, outer, "SL_COMMENT").Modifier())
+	require.Equal(t, tokens.ModifierHidden, modeMember(t, inner, "SL_COMMENT").Modifier())
 }
 
 // A token declaration with keyword content is registered like a regexp token
@@ -307,5 +321,5 @@ func TestTokenModesKeywordDeclarationOrder(t *testing.T) {
 	`, languageConfig{entry: "Model"})
 
 	require.Equal(t, []string{"end", "ID", "BEGIN", "WS"}, memberNames(r.modes[0]))
-	require.Equal(t, tokens.KindKeyword, modeMember(t, r.modes[0], "BEGIN").TokenType.Kind)
+	require.Equal(t, tokens.KindKeyword, modeMember(t, r.modes[0], "BEGIN").TokenType().Kind())
 }

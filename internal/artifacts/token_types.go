@@ -19,9 +19,9 @@ import (
 //
 // It fails if the result does not assign every index from 0 to the highest
 // one, which would be a bug in the generator.
-func TokenTypes(g grammar.Grammar, result generator.GenerateTokenTypesResult) ([]*tokens.TokenType, error) {
-	tts := make([]*tokens.TokenType, result.TokenIndexCount())
-	tts[0] = &tokens.TokenType{Index: 0, Name: "EOF", Kind: tokens.KindEOF}
+func TokenTypes(g grammar.Grammar, result generator.GenerateTokenTypesResult) ([]tokens.TokenType, error) {
+	tts := make([]*tokenTypeImpl, result.TokenIndexCount())
+	tts[0] = &tokenTypeImpl{index: 0, name: "EOF", kind: tokens.KindEOF}
 
 	for _, keyword := range result.Keywords.Keywords {
 		index, ok := result.KeywordTokenIndex(keyword)
@@ -29,7 +29,7 @@ func TokenTypes(g grammar.Grammar, result generator.GenerateTokenTypesResult) ([
 			return nil, fmt.Errorf("keyword %s has no token index", keyword.Value())
 		}
 		value := grammar.KeywordValue(keyword)
-		tts[index] = &tokens.TokenType{Index: index, Name: value, Kind: tokens.KindKeyword, Keyword: value}
+		tts[index] = &tokenTypeImpl{index: index, name: value, kind: tokens.KindKeyword, keyword: value}
 	}
 
 	// Token declarations with keyword content share the keyword's index. The
@@ -47,22 +47,22 @@ func TokenTypes(g grammar.Grammar, result generator.GenerateTokenTypesResult) ([
 				return nil, fmt.Errorf("token %s shares index %d with an unknown keyword", decl.Name(), index)
 			}
 			if declaredKeywords[index] {
-				tt.Aliases = append(tt.Aliases, decl.Name())
+				tt.aliases = append(tt.aliases, decl.Name())
 			} else {
 				declaredKeywords[index] = true
-				tt.Aliases = []string{tt.Name}
-				tt.Name = decl.Name()
+				tt.aliases = []string{tt.name}
+				tt.name = decl.Name()
 			}
-			if tt.Modifier == tokens.ModifierNone {
-				tt.Modifier = tokens.Modifier(decl.Modifier())
+			if tt.modifier == tokens.ModifierNone {
+				tt.modifier = tokens.Modifier(decl.Modifier())
 			}
 		case grammar.RegexpTokenContent:
-			tts[index] = &tokens.TokenType{
-				Index:    index,
-				Name:     decl.Name(),
-				Kind:     tokens.KindRegexp,
-				Regexp:   grammar.RegexpValue(content.Regexp()),
-				Modifier: tokens.Modifier(decl.Modifier()),
+			tts[index] = &tokenTypeImpl{
+				index:    index,
+				name:     decl.Name(),
+				kind:     tokens.KindRegexp,
+				regexp:   grammar.RegexpValue(content.Regexp()),
+				modifier: tokens.Modifier(decl.Modifier()),
 			}
 		}
 	}
@@ -83,11 +83,11 @@ func TokenTypes(g grammar.Grammar, result generator.GenerateTokenTypesResult) ([
 		if !ok {
 			return nil, fmt.Errorf("token group %s has no token index", group.Name())
 		}
-		tts[index] = &tokens.TokenType{
-			Index:     index,
-			Name:      group.Name(),
-			Kind:      tokens.KindGroup,
-			Synthetic: isSynthetic(group),
+		tts[index] = &tokenTypeImpl{
+			index:     index,
+			name:      group.Name(),
+			kind:      tokens.KindGroup,
+			synthetic: isSynthetic(group),
 		}
 	}
 
@@ -102,11 +102,16 @@ func TokenTypes(g grammar.Grammar, result generator.GenerateTokenTypesResult) ([
 	for _, group := range groups {
 		index, _ := result.TokenGroupTokenIndex(group)
 		memberIndices := result.DirectTokenGroupMemberIndices(group)
-		members := make([]*tokens.TokenType, len(memberIndices))
+		members := make([]tokens.TokenType, len(memberIndices))
 		for i, memberIndex := range memberIndices {
 			members[i] = tts[memberIndex]
 		}
-		tts[index].Members = members
+		tts[index].members = members
 	}
-	return tts, nil
+
+	converted := make([]tokens.TokenType, len(tts))
+	for i, tt := range tts {
+		converted[i] = tt
+	}
+	return converted, nil
 }

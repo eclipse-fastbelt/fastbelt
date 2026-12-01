@@ -527,13 +527,13 @@ func TestBuildPassesTokenTypesToPlugin(t *testing.T) {
 	tts := plugin.artifacts[0].TokenTypes
 	require.NotEmpty(t, tts)
 	for i, tt := range tts {
-		require.Equal(t, i, tt.Index)
+		require.Equal(t, i, tt.Index())
 	}
-	require.Equal(t, tokens.KindEOF, tts[0].Kind)
+	require.Equal(t, tokens.KindEOF, tts[0].Kind())
 	// Infix rules are expanded before the token types are converted.
-	i := slices.IndexFunc(tts, func(tt *tokens.TokenType) bool { return tt.Name == "BinaryExpressionOperator" })
+	i := slices.IndexFunc(tts, func(tt tokens.TokenType) bool { return tt.Name() == "BinaryExpressionOperator" })
 	require.NotEqual(t, -1, i)
-	require.True(t, tts[i].Synthetic)
+	require.True(t, tts[i].Synthetic())
 }
 
 // TestBuildLinksElementsToGeneratedTokenIndices checks the token types of
@@ -581,7 +581,7 @@ func TestBuildLinksElementsToGeneratedTokenIndices(t *testing.T) {
 			visit(e.Rule)
 		case *ast.Keyword:
 			if name, ok := keywordConstants[e.Value]; ok {
-				require.Equal(t, constants[name], e.TokenType.Index, e.Value)
+				require.Equal(t, constants[name], e.TokenType.Index(), e.Value)
 				seen[e.Value] = true
 			}
 		case *ast.RuleCall:
@@ -592,11 +592,11 @@ func TestBuildLinksElementsToGeneratedTokenIndices(t *testing.T) {
 			case *ast.TokenGroup:
 				name = "TokenGroup_" + r.Name + "_Idx"
 			default:
-				require.Nil(t, e.TokenType)
+				require.True(t, e.TokenType == nil, "parser rule call has no token type")
 				return
 			}
 			require.Contains(t, constants, name)
-			require.Equal(t, constants[name], e.TokenType.Index, name)
+			require.Equal(t, constants[name], e.TokenType.Index(), name)
 			calls++
 		}
 	}
@@ -635,14 +635,15 @@ func TestBuildPassesTokenModesToPlugin(t *testing.T) {
 	require.Len(t, modes, 2)
 	requireModeConstants(t, out, modes)
 	def, inner := modes[0], modes[1]
-	require.Equal(t, "default", def.Name)
-	require.Equal(t, "Inner", inner.Name)
+	require.Equal(t, "default", def.Name())
+	require.Equal(t, "Inner", inner.Name())
 	require.Same(t, def, artifacts.Languages[0].EntryMode)
 	require.Same(t, inner, artifacts.Languages[1].EntryMode)
 	// Members link to the shared token types.
-	hello := def.Members[0]
-	require.Same(t, artifacts.TokenTypes[hello.TokenType.Index], hello.TokenType)
-	require.Equal(t, &tokens.TokenCommand{Kind: tokens.CommandPush, Target: inner}, hello.Command)
+	hello := def.Members().At(0)
+	require.Same(t, artifacts.TokenTypes[hello.TokenType().Index()], hello.TokenType())
+	require.Equal(t, tokens.CommandPush, hello.Command().Kind())
+	require.Same(t, inner, hello.Command().Target())
 }
 
 func TestBuildPassesSyntheticTokenModesToPlugin(t *testing.T) {
@@ -673,8 +674,8 @@ func TestBuildPassesSyntheticTokenModesToPlugin(t *testing.T) {
 	requireModeConstants(t, out, modes)
 	for i, lang := range artifacts.Languages {
 		require.Same(t, modes[i], lang.EntryMode)
-		require.Equal(t, lang.Entry, lang.EntryMode.Name)
-		require.True(t, lang.EntryMode.Synthetic)
+		require.Equal(t, lang.Entry, lang.EntryMode.Name())
+		require.True(t, lang.EntryMode.Synthetic())
 	}
 }
 
@@ -709,16 +710,16 @@ func TestBuildPassesEntryRulesToPlugin(t *testing.T) {
 
 // requireModeConstants asserts that the generated lexer in dir declares a
 // TokenMode_<Name> constant with the index of each mode.
-func requireModeConstants(t *testing.T, dir string, modes []*tokens.TokenMode) {
+func requireModeConstants(t *testing.T, dir string, modes []tokens.TokenMode) {
 	t.Helper()
 	code, err := os.ReadFile(filepath.Join(dir, "lexer_gen.go"))
 	require.NoError(t, err)
 	for i, mode := range modes {
-		require.Equal(t, i, mode.Index)
-		pattern := regexp.MustCompile(`(?m)^\s*TokenMode_` + regexp.QuoteMeta(mode.Name) + `\s*=\s*(\d+)$`)
+		require.Equal(t, i, mode.Index())
+		pattern := regexp.MustCompile(`(?m)^\s*TokenMode_` + regexp.QuoteMeta(mode.Name()) + `\s*=\s*(\d+)$`)
 		match := pattern.FindStringSubmatch(string(code))
-		require.NotNil(t, match, "constant of mode %q", mode.Name)
-		require.Equal(t, strconv.Itoa(mode.Index), match[1], "mode %q", mode.Name)
+		require.NotNil(t, match, "constant of mode %q", mode.Name())
+		require.Equal(t, strconv.Itoa(mode.Index()), match[1], "mode %q", mode.Name())
 	}
 	require.Len(t, regexp.MustCompile(`(?m)^\s*TokenMode_\w+\s*=`).FindAllString(string(code), -1), len(modes))
 }
@@ -924,20 +925,20 @@ func TestBuildPassesMultiFileGrammarToPlugin(t *testing.T) {
 
 	// Token declarations and token types agree.
 	for _, decl := range []ast.TokenDeclaration{num, g.Terminals[1], groups["Plus"], operators} {
-		var tt *tokens.TokenType
+		var tt tokens.TokenType
 		switch d := decl.(type) {
 		case *ast.TokenDecl:
 			tt = d.TokenType
 		case *ast.TokenGroup:
 			tt = d.TokenType
 		}
-		require.Same(t, tt, artifacts.TokenTypes[tt.Index])
+		require.Same(t, tt, artifacts.TokenTypes[tt.Index()])
 		require.Same(t, decl, artifacts.TokenDeclaration(tt))
 	}
 	require.Nil(t, artifacts.TokenDeclaration(artifacts.TokenTypes[0]), "EOF")
 	for _, tt := range artifacts.TokenTypes {
-		if tt.Kind == tokens.KindKeyword {
-			require.Nil(t, artifacts.TokenDeclaration(tt), "keyword %s", tt.Name)
+		if tt.Kind() == tokens.KindKeyword {
+			require.Nil(t, artifacts.TokenDeclaration(tt), "keyword %s", tt.Name())
 		}
 	}
 }

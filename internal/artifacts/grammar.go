@@ -30,7 +30,7 @@ import (
 // The conversion runs in two passes: the first creates all nodes, the second
 // resolves the references between them. It fails on an unresolved reference
 // or a node without a token index, which the build rules out beforehand.
-func Grammar(g grammar.Grammar, nodeSources map[core.AstNode]*ast.SourceFile, result generator.GenerateTokenTypesResult, tts []*tokens.TokenType) (*ast.Grammar, map[*tokens.TokenType]ast.TokenDeclaration, error) {
+func Grammar(g grammar.Grammar, nodeSources map[core.AstNode]*ast.SourceFile, result generator.GenerateTokenTypesResult, tts []tokens.TokenType) (*ast.Grammar, map[tokens.TokenType]ast.TokenDeclaration, error) {
 	c := &grammarConverter{
 		ctx:         context.Background(),
 		root:        g,
@@ -77,7 +77,7 @@ type grammarConverter struct {
 	// origins maps the synthetic operator groups to their infix rules.
 	origins map[core.AstNode]core.AstNode
 	result  generator.GenerateTokenTypesResult
-	tts     []*tokens.TokenType
+	tts     []tokens.TokenType
 	// nodes maps every converted node to its mirror.
 	nodes map[core.AstNode]ast.Node
 	// links resolve the references once all nodes exist.
@@ -141,7 +141,7 @@ func (c *grammarConverter) synthetic(src core.AstNode) bool {
 	return !parsed && src != core.AstNode(c.root)
 }
 
-func (c *grammarConverter) tokenType(index int, ok bool, what string) *tokens.TokenType {
+func (c *grammarConverter) tokenType(index int, ok bool, what string) tokens.TokenType {
 	if !ok || index < 0 || index >= len(c.tts) {
 		c.fail(fmt.Errorf("%s has no token type", what))
 		return nil
@@ -458,14 +458,14 @@ func (c *grammarConverter) tokenModeMember(member grammar.TokenModeMember, conta
 // tokenDeclarations maps each token type to its declaration. Declarations
 // are visited in the order [TokenTypes] uses, so a keyword shared by several
 // declarations maps to the one that gave the token type its name.
-func (c *grammarConverter) tokenDeclarations() (map[*tokens.TokenType]ast.TokenDeclaration, error) {
-	decls := map[*tokens.TokenType]ast.TokenDeclaration{}
+func (c *grammarConverter) tokenDeclarations() (map[tokens.TokenType]ast.TokenDeclaration, error) {
+	decls := map[tokens.TokenType]ast.TokenDeclaration{}
 	add := func(src core.AstNode, name string) error {
 		decl, ok := c.nodes[src].(ast.TokenDeclaration)
 		if !ok {
 			return fmt.Errorf("%s was not converted", name)
 		}
-		var tt *tokens.TokenType
+		var tt tokens.TokenType
 		switch decl := decl.(type) {
 		case *ast.TokenDecl:
 			tt = decl.TokenType

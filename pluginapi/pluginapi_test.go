@@ -13,16 +13,20 @@ import (
 	"typefox.dev/fastbelt/pluginapi/tokens"
 )
 
+// fakeTokenType stands in for a token type; the embedded nil interface
+// provides the sealed method set.
+type fakeTokenType struct{ tokens.TokenType }
+
 func TestTokenDeclarationOfZeroArtifactsIsNil(t *testing.T) {
-	require.Nil(t, BuildArtifacts{}.TokenDeclaration(&tokens.TokenType{}))
+	require.Nil(t, BuildArtifacts{}.TokenDeclaration(&fakeTokenType{}))
 }
 
 func TestInitWiresSetTokenDeclarations(t *testing.T) {
 	require.NotNil(t, astinit.SetTokenDeclarations)
-	tt := &tokens.TokenType{Index: 1, Name: "ID", Kind: tokens.KindRegexp}
+	tt := &fakeTokenType{}
 	decl := &ast.TokenDecl{Name: "ID", TokenType: tt}
 	var artifacts BuildArtifacts
-	astinit.SetTokenDeclarations(&artifacts, map[*tokens.TokenType]ast.TokenDeclaration{tt: decl})
+	astinit.SetTokenDeclarations(&artifacts, map[tokens.TokenType]ast.TokenDeclaration{tt: decl})
 	require.Same(t, decl, artifacts.TokenDeclaration(tt))
-	require.Nil(t, artifacts.TokenDeclaration(&tokens.TokenType{}))
+	require.Nil(t, artifacts.TokenDeclaration(&fakeTokenType{}))
 }

@@ -24,7 +24,7 @@ type Language struct {
 	Patterns []string
 	// EntryMode is the token mode the lexer starts in for documents of this
 	// language. It is one of [BuildArtifacts.TokenModes].
-	EntryMode *tokens.TokenMode
+	EntryMode tokens.TokenMode
 	// EntryRule is the parser rule named by Entry. It is one of
 	// [BuildArtifacts.Grammar]'s Rules.
 	EntryRule *ast.ParserRule

@@ -84,7 +84,7 @@ func TestElementsOfParserRule(t *testing.T) {
 	qname := name.Value.(*ast.RuleCall)
 	requireLocated(t, c.source, "QName", name, qname)
 	require.Same(t, composite(t, g, "QName"), qname.Rule)
-	require.Nil(t, qname.TokenType)
+	requireNilInterface(t, qname.TokenType)
 
 	flag := body.Elements[2].(*ast.Assignment)
 	requireLocated(t, c.source, `Flag?="flag"?`, body, flag)
@@ -124,7 +124,7 @@ func TestElementsOfParserRule(t *testing.T) {
 	require.Equal(t, ast.CardinalityOneOrMore, items.Cardinality)
 	itemCall := items.Value.(*ast.RuleCall)
 	require.Same(t, rule(t, g, "Item"), itemCall.Rule)
-	require.Nil(t, itemCall.TokenType, "parser rule call")
+	requireNilInterface(t, itemCall.TokenType, "parser rule call")
 	require.Equal(t, ast.CardinalityOne, itemCall.Cardinality)
 	require.False(t, itemCall.Synthetic)
 }
@@ -209,7 +209,7 @@ func TestElementsOfInfixRule(t *testing.T) {
 	primary := rule(t, g, "PrimaryExpression")
 	requireLocated(t, c.source, "PrimaryExpression", infix, infix.Call)
 	require.Same(t, primary, infix.Call.Rule)
-	require.Nil(t, infix.Call.TokenType)
+	requireNilInterface(t, infix.Call.TokenType)
 	require.False(t, infix.Call.Synthetic)
 
 	require.Len(t, infix.Groups, 4)
@@ -236,7 +236,7 @@ func TestElementsOfInfixRule(t *testing.T) {
 	first := body.Elements[0].(*ast.RuleCall)
 	require.True(t, first.Synthetic)
 	require.Same(t, primary, first.Rule)
-	require.Nil(t, first.TokenType)
+	requireNilInterface(t, first.TokenType)
 	requireLocated(t, c.source, "PrimaryExpression", body, first)
 
 	tail := body.Elements[1].(*ast.Group)

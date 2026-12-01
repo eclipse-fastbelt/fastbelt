@@ -22,8 +22,8 @@ import (
 type converted struct {
 	g      grammar.Grammar
 	root   *ast.Grammar
-	decls  map[*tokens.TokenType]ast.TokenDeclaration
-	tts    []*tokens.TokenType
+	decls  map[tokens.TokenType]ast.TokenDeclaration
+	tts    []tokens.TokenType
 	source *ast.SourceFile
 }
 
@@ -199,7 +199,7 @@ func TestGrammarTokenDecls(t *testing.T) {
 	requireLocated(t, c.source, `"a"`, kw, kw.Keyword)
 	// Both declarations share the keyword's token type.
 	shared := byName(t, c.tts, "A")
-	require.Equal(t, tokens.KindKeyword, shared.Kind)
+	require.Equal(t, tokens.KindKeyword, shared.Kind())
 	require.Same(t, shared, a.TokenType)
 	require.Same(t, shared, b.TokenType)
 	require.Same(t, shared, kw.Keyword.TokenType)

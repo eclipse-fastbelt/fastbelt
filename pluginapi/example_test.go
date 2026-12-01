@@ -22,9 +22,9 @@ func (KeywordsPlugin) Name() string { return "keywords" }
 func (KeywordsPlugin) Build(artifacts pluginapi.BuildArtifacts) error {
 	for _, lang := range artifacts.Languages {
 		fmt.Printf("%s:", lang.LanguageID)
-		for _, member := range lang.EntryMode.Members {
-			if member.TokenType.Kind == tokens.KindKeyword {
-				fmt.Printf(" %s", member.TokenType.Keyword)
+		for member := range lang.EntryMode.Members().Values() {
+			if tt := member.TokenType(); tt.Kind() == tokens.KindKeyword {
+				fmt.Printf(" %s", tt.Keyword())
 			}
 		}
 		fmt.Println()

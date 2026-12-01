@@ -36,12 +36,12 @@ type BuildArtifacts struct {
 	Languages []*Language
 	// TokenTypes are the token types of the generated lexer, indexed by their
 	// runtime token index: TokenTypes[i].Index == i. Index 0 is EOF.
-	TokenTypes []*tokens.TokenType
+	TokenTypes []tokens.TokenType
 	// TokenModes are the token modes the generated lexer runs, indexed by
 	// their generated mode constant: TokenModes[i].Index == i. See
 	// [tokens.TokenMode] for how they relate to the declared modes. There is
 	// at least one.
-	TokenModes []*tokens.TokenMode
+	TokenModes []tokens.TokenMode
 	// Sources are the .fb grammar files of the build, sorted by path.
 	Sources []*ast.SourceFile
 	// Grammar is the AST of the merged grammar of all Sources, after infix
@@ -54,7 +54,7 @@ type BuildArtifacts struct {
 
 	// tokenDeclarations backs TokenDeclaration. It is set by the build
 	// through internal/artifacts/astinit.
-	tokenDeclarations map[*tokens.TokenType]ast.TokenDeclaration
+	tokenDeclarations map[tokens.TokenType]ast.TokenDeclaration
 }
 
 // TokenDeclaration returns the declaration of a token type in
@@ -66,12 +66,12 @@ type BuildArtifacts struct {
 //
 // For every declaration d, d.TokenType links the other way; for keywords with
 // several declarations, only the first one is returned here.
-func (a BuildArtifacts) TokenDeclaration(tt *tokens.TokenType) ast.TokenDeclaration {
+func (a BuildArtifacts) TokenDeclaration(tt tokens.TokenType) ast.TokenDeclaration {
 	return a.tokenDeclarations[tt]
 }
 
 func init() {
 	astinit.SetTokenDeclarations = func(artifacts, declarations any) {
-		artifacts.(*BuildArtifacts).tokenDeclarations = declarations.(map[*tokens.TokenType]ast.TokenDeclaration)
+		artifacts.(*BuildArtifacts).tokenDeclarations = declarations.(map[tokens.TokenType]ast.TokenDeclaration)
 	}
 }

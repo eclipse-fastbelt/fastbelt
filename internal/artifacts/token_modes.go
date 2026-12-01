@@ -21,38 +21,41 @@ import (
 //
 // It fails if a mode refers to a token index outside tts, which would be a
 // bug in the generator.
-func TokenModes(g grammar.Grammar, entryRules []grammar.ParserRule, entryModes []string, result generator.GenerateTokenTypesResult, tts []*tokens.TokenType) ([]*tokens.TokenMode, []*tokens.TokenMode, error) {
+func TokenModes(g grammar.Grammar, entryRules []grammar.ParserRule, entryModes []string, result generator.GenerateTokenTypesResult, tts []tokens.TokenType) ([]tokens.TokenMode, []tokens.TokenMode, error) {
 	lexerModes, starts := generator.LexerModes(g, entryRules, entryModes, result)
 
 	// Modes are created first, since commands may target later modes.
-	modes := make([]*tokens.TokenMode, len(lexerModes))
+	modes := make([]tokens.TokenMode, len(lexerModes))
+	impls := make([]*tokenModeImpl, len(lexerModes))
 	for i, lm := range lexerModes {
-		modes[i] = &tokens.TokenMode{Index: i, Name: lm.Name, Synthetic: lm.Synthetic}
+		impls[i] = &tokenModeImpl{index: i, name: lm.Name, synthetic: lm.Synthetic}
+		modes[i] = impls[i]
 	}
 	for i, lm := range lexerModes {
-		members := make([]*tokens.TokenModeMember, len(lm.Members))
+		members := make([]tokens.TokenModeMember, len(lm.Members))
 		for j, lmm := range lm.Members {
 			if lmm.TokenIndex <= 0 || lmm.TokenIndex >= len(tts) {
 				return nil, nil, fmt.Errorf("token mode %s refers to unknown token index %d", lm.Name, lmm.TokenIndex)
 			}
-			member := &tokens.TokenModeMember{
-				TokenType: tts[lmm.TokenIndex],
-				Modifier:  tokens.Modifier(lmm.Modifier),
+			member := &tokenModeMemberImpl{
+				tokenType: tts[lmm.TokenIndex],
+				modifier:  tokens.Modifier(lmm.Modifier),
 			}
 			if lmm.Command != "" {
-				member.Command = &tokens.TokenCommand{Kind: tokens.CommandKind(lmm.Command)}
+				command := &tokenCommandImpl{kind: tokens.CommandKind(lmm.Command)}
 				if lmm.Target >= 0 {
-					member.Command.Target = modes[lmm.Target]
+					command.target = modes[lmm.Target]
 				}
+				member.command = command
 			}
 			members[j] = member
 		}
-		modes[i].Members = members
+		impls[i].members = members
 	}
 
 	// LexerModes returns one entry mode even without entry rules, for the
 	// lexer to have a start mode; there is no language to report it for.
-	entries := make([]*tokens.TokenMode, len(entryRules))
+	entries := make([]tokens.TokenMode, len(entryRules))
 	for i := range entries {
 		entries[i] = modes[starts[i]]
 	}
