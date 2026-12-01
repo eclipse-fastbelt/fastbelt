@@ -13,7 +13,8 @@
 // Plugins only depend on the public plugin API
 // ([typefox.dev/fastbelt/pluginapi] and its subpackages), never on the
 // generator internals. See the pluginapi package documentation for how to
-// write a plugin.
+// write a plugin, and [typefox.dev/fastbelt/pluginapi/plugintest] for how to
+// test one.
 //
 // There are no plugins yet.
 package plugins

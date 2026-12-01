@@ -88,7 +88,7 @@ func TestList_SliceIsACopy(t *testing.T) {
 	require.Equal(t, []int{1, 2, 3}, s)
 	s[0] = 42
 	assert.Equal(t, 1, l.At(0))
-	s = append(s, 4)
+	_ = append(s, 4)
 	assert.Equal(t, 3, l.Len())
 }
 

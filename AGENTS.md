@@ -14,6 +14,7 @@ For project documentation, read the package documentation written in Go doc form
 - `server/doc.go`: Language Server Protocol (LSP) implementation
 - `test/doc.go`: Utilities for testing Fastbelt language implementations
 - `pluginapi/doc.go`: Plugin API for extending code generation (writing plugins, build artifacts)
+- `pluginapi/plugintest/doc.go`: Building real artifacts for testing plugins
 - `plugins/doc.go`: Plugins maintained as part of Fastbelt
 
 Utility packages:

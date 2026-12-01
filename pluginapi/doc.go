@@ -14,7 +14,7 @@
 // parameters; there is no further configuration mechanism.
 //
 //	type MyPlugin struct {
-//		// OutFile is resolved against BuildArtifacts.OutputDir if relative.
+//		// OutFile is resolved against BuildArtifacts.OutputDir() if relative.
 //		OutFile string
 //	}
 //
@@ -146,25 +146,66 @@
 // # Read-only, shared artifacts
 //
 // The artifacts are built once per build, only when at least one plugin is
-// registered, and the same values are passed to every plugin. They are
-// read-only by contract: plugins must not modify them (including slices and
-// maps reachable from them), because later plugins see the same data. A
-// plugin that needs a different view should copy the parts it changes.
+// registered, and the same values are passed to every plugin. Since later
+// plugins see the same data, the artifacts are read-only, and the types
+// enforce it: every artifact is an interface with getters only, and lists
+// are returned as [typefox.dev/fastbelt/util/collections.List] values, which
+// offer length, random access and iteration, but no way to change the
+// elements. [typefox.dev/fastbelt/util/collections.List.Slice] returns a
+// copy for plugins that need a modifiable slice:
 //
-// # Pointer graph
+//	for tt := range artifacts.TokenTypes().Values() {
+//		// ...
+//	}
+//	first := artifacts.Grammar().Rules().At(0)
+//	langs := artifacts.Languages().Slice() // a copy
 //
-// The artifacts form a pointer graph that contains cycles (for example, a
-// child node links to its container, a type to its subtypes and their
-// supertypes). They are not meant to be marshalled to JSON or similar
-// formats, and naive recursive traversal does not terminate; plugins should
-// pick the data they need and walk owned children only (such as the fields
-// of a node rather than its Container).
+// # Sealed interfaces and type switches
+//
+// All artifact interfaces except [Plugin] are sealed: each has unexported
+// marker methods, which Fastbelt's implementations get by embedding the seal
+// type of the artifact, such as [BuildArtifactsSeal] or
+// [typefox.dev/fastbelt/pluginapi/ast.KeywordSeal]. The seals are not meant
+// for plugins; plugins neither implement the artifact interfaces nor embed
+// the seals.
+//
+// The marker methods also keep the node interfaces of the AST apart: no node
+// type implements another one, although, for example, a parser rule has
+// every getter of a composite rule. A type switch over nodes therefore picks
+// the right case regardless of the order of its cases:
+//
+//	switch rule.(type) {
+//	case ast.CompositeRule:
+//		// never a parser rule
+//	case ast.ParserRule:
+//		// ...
+//	}
+//
+// An absent link, such as the return type of a rule without one, is a nil
+// interface, so == nil checks work as expected.
+//
+// # Artifact graph
+//
+// The artifacts form a graph that contains cycles (for example, a child node
+// links to its container, a type to its subtypes and their supertypes). They
+// are not meant to be marshalled to JSON or similar formats, and naive
+// recursive traversal does not terminate; plugins should pick the data they
+// need and walk owned children only (such as the getters of a node for its
+// children rather than its Container).
+//
+// # Testing plugins
+//
+// Since plugins cannot construct artifacts, the package
+// [typefox.dev/fastbelt/pluginapi/plugintest] provides real ones for tests:
+// [typefox.dev/fastbelt/pluginapi/plugintest.Build] builds inline grammar
+// text in temporary directories and returns the artifacts a plugin would
+// receive.
 //
 // # Package layering
 //
 // The plugin API is split into layered packages:
 //
-//	pluginapi/tokens   token types and token modes (imports nothing)
+//	pluginapi/tokens   token types and token modes
 //	      ▲
 //	pluginapi/ast      the grammar AST mirror, source files and locations
 //	      ▲
@@ -172,8 +213,11 @@
 //	      ▲
 //	pluginapi          Plugin, BuildArtifacts, Language (imports all of the above)
 //
-// Each package only imports the packages below it, and links between
-// artifacts only point down this stack.
+// Each package only imports the packages below it (and
+// [typefox.dev/fastbelt/util/collections]), and links between artifacts only
+// point down this stack. The test helper package
+// [typefox.dev/fastbelt/pluginapi/plugintest] sits on top; it runs complete
+// builds and therefore depends on [typefox.dev/fastbelt/cmd].
 //
 // The plugin API does not depend on the generator: the conversion from the
 // generator's internal data lives in internal/artifacts and is called by
