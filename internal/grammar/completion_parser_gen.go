@@ -242,13 +242,15 @@ func (p *CompletionParser) ParsePrimitiveType() {
 	p.cp.EnterRule("PrimitiveType", PrimitiveType__Start)
 	defer p.cp.ExitRule()
 	{
-		switch prediction, _ := p.lookahead.PrimitiveTypeTypeAlternatives(p.state); prediction {
+		switch prediction, failure := p.lookahead.PrimitiveTypeTypeAlternatives(p.state); prediction {
 		case 0:
 			p.state.Consume(Keyword_string)
 		case 1:
 			p.state.Consume(Keyword_bool)
 		case 2:
 			p.state.Consume(Keyword_composite)
+		default:
+			p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 		}
 	}
 }
@@ -377,13 +379,15 @@ func (p *CompletionParser) ParseTokenCommand() {
 		p.state.Consume(Keyword_DashGreaterThan)
 	}
 	{
-		switch prediction, _ := p.lookahead.TokenCommandTypeAlternatives(p.state); prediction {
+		switch prediction, failure := p.lookahead.TokenCommandTypeAlternatives(p.state); prediction {
 		case 0:
 			p.state.Consume(Keyword_push)
 		case 1:
 			p.state.Consume(Keyword_pop)
 		case 2:
 			p.state.Consume(Keyword_mode)
+		default:
+			p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 		}
 	}
 	p.cp.RecordSnapshot(TokenCommand__Basic_5)
@@ -736,13 +740,15 @@ func (p *CompletionParser) ParseAssignment() {
 		p.state.Consume(Token_ID)
 	}
 	{
-		switch prediction, _ := p.lookahead.AssignmentOperatorAlternatives(p.state); prediction {
+		switch prediction, failure := p.lookahead.AssignmentOperatorAlternatives(p.state); prediction {
 		case 0:
 			p.state.Consume(Keyword_PlusEquals)
 		case 1:
 			p.state.Consume(Keyword_Equals)
 		case 2:
 			p.state.Consume(Keyword_QuestionEquals)
+		default:
+			p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 		}
 	}
 	{
@@ -897,11 +903,13 @@ func (p *CompletionParser) ParseAction() {
 			p.state.Consume(Token_ID)
 		}
 		{
-			switch prediction, _ := p.lookahead.ActionOperatorAlternatives(p.state); prediction {
+			switch prediction, failure := p.lookahead.ActionOperatorAlternatives(p.state); prediction {
 			case 0:
 				p.state.Consume(Keyword_PlusEquals)
 			case 1:
 				p.state.Consume(Keyword_Equals)
+			default:
+				p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 			}
 		}
 		{

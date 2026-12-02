@@ -348,7 +348,7 @@ func (p *Parser) ParsePrimitiveType() PrimitiveType {
 	current.SetTextRangeStart(p.state.LA(1).Range.Start)
 	{
 		{
-			switch prediction, _ := p.lookahead.PrimitiveTypeTypeAlternatives(p.state); prediction {
+			switch prediction, failure := p.lookahead.PrimitiveTypeTypeAlternatives(p.state); prediction {
 			case 0:
 				token := p.state.Consume(Keyword_string)
 				core.AssignToken(current, token, PrimitiveType_Type_string)
@@ -367,6 +367,8 @@ func (p *Parser) ParsePrimitiveType() PrimitiveType {
 				if token != nil {
 					current.SetType(token)
 				}
+			default:
+				p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 			}
 		}
 	}
@@ -564,7 +566,7 @@ func (p *Parser) ParseTokenCommand() TokenCommand {
 			core.AssignToken(current, token, TokenCommand_DashGreaterThan)
 		}
 		{
-			switch prediction, _ := p.lookahead.TokenCommandTypeAlternatives(p.state); prediction {
+			switch prediction, failure := p.lookahead.TokenCommandTypeAlternatives(p.state); prediction {
 			case 0:
 				token := p.state.Consume(Keyword_push)
 				core.AssignToken(current, token, TokenCommand_Type_push)
@@ -583,6 +585,8 @@ func (p *Parser) ParseTokenCommand() TokenCommand {
 				if token != nil {
 					current.SetType(token)
 				}
+			default:
+				p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 			}
 		}
 		p.state.Sync(TokenCommand__Basic_5)
@@ -1100,7 +1104,7 @@ func (p *Parser) ParseAssignment() Assignment {
 			}
 		}
 		{
-			switch prediction, _ := p.lookahead.AssignmentOperatorAlternatives(p.state); prediction {
+			switch prediction, failure := p.lookahead.AssignmentOperatorAlternatives(p.state); prediction {
 			case 0:
 				token := p.state.Consume(Keyword_PlusEquals)
 				core.AssignToken(current, token, Assignment_Operator_PlusEquals)
@@ -1119,6 +1123,8 @@ func (p *Parser) ParseAssignment() Assignment {
 				if token != nil {
 					current.SetOperator(token)
 				}
+			default:
+				p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 			}
 		}
 		{
@@ -1348,7 +1354,7 @@ func (p *Parser) ParseAction() Action {
 				}
 			}
 			{
-				switch prediction, _ := p.lookahead.ActionOperatorAlternatives(p.state); prediction {
+				switch prediction, failure := p.lookahead.ActionOperatorAlternatives(p.state); prediction {
 				case 0:
 					token := p.state.Consume(Keyword_PlusEquals)
 					core.AssignToken(current, token, Action_Operator_PlusEquals)
@@ -1361,6 +1367,8 @@ func (p *Parser) ParseAction() Action {
 					if token != nil {
 						current.SetOperator(token)
 					}
+				default:
+					p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 				}
 			}
 			{

@@ -1365,7 +1365,7 @@ func generateAssignable(node codegen.Node, context *ParserGeneratorContext, assi
 }
 
 func generateAssignableAlternatives(node codegen.Node, context *ParserGeneratorContext, alts grammar.Alternatives, cb func(node codegen.Node, resultName string)) {
-	node.AppendLine(orSwitchHeadAlt(context, alts))
+	node.AppendLine(orSwitchHead(context, alts))
 	for i, alt := range alts.Alts() {
 		node.AppendLine("case ", strconv.Itoa(i), ":")
 		node.Indent(func(in codegen.Node) {
@@ -1374,6 +1374,12 @@ func generateAssignableAlternatives(node codegen.Node, context *ParserGeneratorC
 			}
 		})
 	}
+	// Any cardinality guard of the enclosing assignment has already passed
+	// here, so a failed prediction is a genuine syntax error.
+	node.AppendLine("default:")
+	node.Indent(func(in codegen.Node) {
+		in.AppendLine("p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)")
+	})
 	node.AppendLine("}")
 }
 

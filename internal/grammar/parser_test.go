@@ -188,6 +188,11 @@ func TestNoViableAlternativeListsExpectedTokensByName(t *testing.T) {
 			"grammar X;\nA: B=;",
 			"No viable alternative at input ';', expected one of: '(', 'ID', 'StringLiteral', '['.",
 		},
+		{
+			// Alternatives nested in an assignment: Type=("push"|"pop"|"mode")
+			"grammar X;\ntoken A: /a/ -> ;",
+			"No viable alternative at input ';', expected one of: 'mode', 'pop', 'push'.",
+		},
 	} {
 		doc := f.Parse(tc.src)
 		require.Len(t, doc.Document.ParserErrors, 1, tc.src)

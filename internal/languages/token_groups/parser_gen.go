@@ -52,7 +52,7 @@ func (p *Parser) ParseModel() Model {
 	current.SetTextRangeStart(p.state.LA(1).Range.Start)
 	{
 		{
-			switch prediction, _ := p.lookahead.ModelItemAlternatives(p.state); prediction {
+			switch prediction, failure := p.lookahead.ModelItemAlternatives(p.state); prediction {
 			case 0:
 				p.state.EnterRule(Model__Basic_1)
 				result := p.ParseA()
@@ -109,6 +109,8 @@ func (p *Parser) ParseModel() Model {
 				if result != nil {
 					current.SetItem(result)
 				}
+			default:
+				p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 			}
 		}
 	}
@@ -145,7 +147,7 @@ func (p *Parser) ParseB() Item {
 			core.AssignToken(current, token, B_b)
 		}
 		{
-			switch prediction, _ := p.lookahead.BValueAlternatives(p.state); prediction {
+			switch prediction, failure := p.lookahead.BValueAlternatives(p.state); prediction {
 			case 0:
 				token := p.state.Consume(TokenGroup_Identifier)
 				core.AssignToken(current, token, B_Value_Identifier)
@@ -158,6 +160,8 @@ func (p *Parser) ParseB() Item {
 				if token != nil {
 					current.SetValue(token)
 				}
+			default:
+				p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 			}
 		}
 	}

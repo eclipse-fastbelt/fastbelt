@@ -43,7 +43,7 @@ func (p *CompletionParser) ParseModel() {
 	p.cp.EnterRule("Model", Model__Start)
 	defer p.cp.ExitRule()
 	{
-		switch prediction, _ := p.lookahead.ModelItemAlternatives(p.state); prediction {
+		switch prediction, failure := p.lookahead.ModelItemAlternatives(p.state); prediction {
 		case 0:
 			p.state.EnterRule(Model__Basic_1)
 			p.ParseA()
@@ -76,6 +76,8 @@ func (p *CompletionParser) ParseModel() {
 			p.state.EnterRule(Model__Basic_15)
 			p.ParseH()
 			p.state.ExitRule()
+		default:
+			p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 		}
 	}
 }
@@ -98,11 +100,13 @@ func (p *CompletionParser) ParseB() {
 		p.state.Consume(Keyword_b)
 	}
 	{
-		switch prediction, _ := p.lookahead.BValueAlternatives(p.state); prediction {
+		switch prediction, failure := p.lookahead.BValueAlternatives(p.state); prediction {
 		case 0:
 			p.state.Consume(TokenGroup_Identifier)
 		case 1:
 			p.state.Consume(Keyword_b)
+		default:
+			p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
 		}
 	}
 }
