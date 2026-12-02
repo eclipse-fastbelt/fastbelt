@@ -126,6 +126,21 @@ type ParserGeneratorContext struct {
 	deferredSeq int
 }
 
+// newParserGeneratorContext creates the context for one generated file and
+// names every lookahead decision of the grammar. completion selects
+// completion_parser_gen.go over parser_gen.go.
+func newParserGeneratorContext(grammr grammar.Grammar, atnData *parserATNData, completion bool) *ParserGeneratorContext {
+	context := &ParserGeneratorContext{
+		grammar:      grammr,
+		lookaheads:   make(map[core.AstNode]LookaheadValue),
+		orLookaheads: make(map[core.AstNode]LookaheadValue),
+		atnData:      atnData,
+		completion:   completion,
+	}
+	populateContext(context)
+	return context
+}
+
 // deferredToken is a keyword token held in a local variable of the generated
 // parse function until the node it belongs to exists.
 type deferredToken struct {
@@ -377,13 +392,7 @@ func (ctx *ParserGeneratorContext) nextLoopLabel() string {
 // file shares a package with parser_gen.go, it reuses the lookahead tables and
 // ATN-decision indices defined there.
 func GenerateParserLookahead(grammr grammar.Grammar, packageName string, tokenTypes GenerateTokenTypesResult, atnData *parserATNData) string {
-	context := &ParserGeneratorContext{
-		grammar:      grammr,
-		lookaheads:   make(map[core.AstNode]LookaheadValue),
-		orLookaheads: make(map[core.AstNode]LookaheadValue),
-		atnData:      atnData,
-	}
-	populateContext(context)
+	context := newParserGeneratorContext(grammr, atnData, false)
 	methods := generateLookaheadMethods(context)
 
 	interfaceName := grammr.Name() + "ParserLookahead"
@@ -602,14 +611,7 @@ func decisionConstName(methodName string) string {
 }
 
 func GenerateParser(grammr grammar.Grammar, entryRules []grammar.ParserRule, packageName string, tokenTypes GenerateTokenTypesResult, atnData *parserATNData) string {
-	context := &ParserGeneratorContext{
-		grammar:      grammr,
-		lookaheads:   make(map[core.AstNode]LookaheadValue),
-		orLookaheads: make(map[core.AstNode]LookaheadValue),
-		atnData:      atnData,
-	}
-
-	populateContext(context)
+	context := newParserGeneratorContext(grammr, atnData, false)
 	node := NewRootNode()
 	node.AppendLine("package ", packageName)
 	node.AppendLine()
@@ -719,15 +721,7 @@ func emitEntryDispatch(node codegen.Node, containerExpr, assign string, entryRul
 // The generated file reuses the lookahead tables and ATN builder defined by
 // GenerateParser/EmitGoSource, so it must be emitted into the same package.
 func GenerateCompletionParser(grammr grammar.Grammar, entryRules []grammar.ParserRule, packageName string, tokenTypes GenerateTokenTypesResult, atnData *parserATNData) string {
-	context := &ParserGeneratorContext{
-		grammar:      grammr,
-		lookaheads:   make(map[core.AstNode]LookaheadValue),
-		orLookaheads: make(map[core.AstNode]LookaheadValue),
-		atnData:      atnData,
-		completion:   true,
-	}
-
-	populateContext(context)
+	context := newParserGeneratorContext(grammr, atnData, true)
 	node := NewRootNode()
 	node.AppendLine("package ", packageName)
 	node.AppendLine()
@@ -979,16 +973,54 @@ func followAwareFirstSet(state *internalATN.ATNState, callers map[grammar.Abstra
 	return result
 }
 
-// orSwitchHead emits the switch header for an alternatives decision with a
-// default arm that can use the failure descriptor.
-func orSwitchHead(context *ParserGeneratorContext, alts core.AstNode) string {
-	return "switch prediction, failure := p.lookahead." + context.orLookaheads[alts].name + "(p.state); prediction {"
+// orExit describes the default arm of a generated alternatives switch, i.e.
+// what happens when the lookahead predicts none of the alternatives:
+//
+//   - zero value: no default arm, the switch is skipped (optional content)
+//   - reportError: a no-viable-alternative error is reported
+//   - breakLabel: the enclosing loop is left
+//   - both: the enclosing `first` loop is left after its first iteration; in
+//     the first iteration the error is reported instead (one-or-more content)
+type orExit struct {
+	breakLabel  string
+	reportError bool
 }
 
-// orSwitchHeadAlt emits the switch header when no default arm needs the failure
-// descriptor (discarding it avoids an unused-variable compiler error).
-func orSwitchHeadAlt(context *ParserGeneratorContext, alts core.AstNode) string {
-	return "switch prediction, _ := p.lookahead." + context.orLookaheads[alts].name + "(p.state); prediction {"
+// generateOrSwitch emits the switch over the predicted alternative of alts.
+// emitCase writes the body of one alternative.
+func generateOrSwitch(node codegen.Node, context *ParserGeneratorContext, alts grammar.Alternatives, exit orExit, emitCase func(codegen.Node, grammar.Element)) {
+	// The failure descriptor is bound only when the default arm reads it;
+	// an unused variable would not compile.
+	failure := "_"
+	if exit.reportError {
+		failure = "failure"
+	}
+	node.AppendLine("switch prediction, ", failure, " := p.lookahead.", context.orLookaheads[alts].name, "(p.state); prediction {")
+	for i, alt := range alts.Alts() {
+		node.AppendLine("case ", strconv.Itoa(i), ":")
+		node.Indent(func(in codegen.Node) {
+			emitCase(in, alt)
+		})
+	}
+	if exit.breakLabel != "" || exit.reportError {
+		node.AppendLine("default:")
+		node.Indent(func(in codegen.Node) {
+			switch {
+			case exit.breakLabel != "" && exit.reportError:
+				in.AppendLine("if !first {")
+				in.Indent(func(iin codegen.Node) {
+					iin.AppendLine("break " + exit.breakLabel)
+				})
+				in.AppendLine("}")
+			case exit.breakLabel != "":
+				in.AppendLine("break " + exit.breakLabel)
+			}
+			if exit.reportError {
+				in.AppendLine("p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)")
+			}
+		})
+	}
+	node.AppendLine("}")
 }
 
 // guardCall returns the boolean entry/continuation guard expression for a
@@ -1093,6 +1125,12 @@ func cardinalityWord(cardinality string) string {
 }
 
 func collectLookaheadDecls(context *ParserGeneratorContext, decls []lookaheadDecl, prefix string, node core.AstNode) []lookaheadDecl {
+	// guard declares the cardinality guard of an optional or repeated element.
+	guard := func(el grammar.Element, name string) {
+		if el.Cardinality() != CardinalityOne {
+			decls = append(decls, lookaheadDecl{node: el, base: prefix + name + cardinalityWord(el.Cardinality()), lookup: ll1DecisionOpt(context.atnData, el)})
+		}
+	}
 	switch n := node.(type) {
 	case grammar.Alternatives:
 		if len(n.Alts()) > 1 {
@@ -1101,39 +1139,31 @@ func collectLookaheadDecls(context *ParserGeneratorContext, decls []lookaheadDec
 		// When the OR lookahead can drive both entry/continuation and alternative
 		// selection, skip the separate guard variable entirely — the OR switch's
 		// default case serves as the exit.
-		if n.Cardinality() != CardinalityOne && !context.canCombineAlternatives(n) {
-			decls = append(decls, lookaheadDecl{node: n, base: prefix + cardinalityWord(n.Cardinality()), lookup: ll1DecisionOpt(context.atnData, n)})
+		if !context.canCombineAlternatives(n) {
+			guard(n, "")
 		}
 		for _, alt := range n.Alts() {
 			decls = collectLookaheadDecls(context, decls, prefix, alt)
 		}
 	case grammar.Group:
-		if n.Cardinality() != CardinalityOne {
-			decls = append(decls, lookaheadDecl{node: n, base: prefix + cardinalityWord(n.Cardinality()), lookup: ll1DecisionOpt(context.atnData, n)})
-		}
+		guard(n, "")
 		for _, element := range n.Elements() {
 			decls = collectLookaheadDecls(context, decls, prefix, element)
 		}
 	case grammar.Keyword:
-		if n.Cardinality() != CardinalityOne {
-			decls = append(decls, lookaheadDecl{node: n, base: prefix + grammar.KeywordName(n) + cardinalityWord(n.Cardinality()), lookup: ll1DecisionOpt(context.atnData, n)})
-		}
+		guard(n, grammar.KeywordName(n))
 	case grammar.Assignment:
-		if n.Cardinality() != CardinalityOne {
-			// Skip the guard variable when the value is a combinable Alternatives:
-			// the OR lookahead alone will drive both entry and selection.
-			alts, valueIsAlts := n.Value().(grammar.Alternatives)
-			if !valueIsAlts || !context.canCombineAltsWithLoop(alts) {
-				decls = append(decls, lookaheadDecl{node: n, base: prefix + n.Property().Text() + cardinalityWord(n.Cardinality()), lookup: ll1DecisionOpt(context.atnData, n)})
-			}
+		// Skip the guard variable when the value is a combinable Alternatives:
+		// the OR lookahead alone will drive both entry and selection.
+		alts, valueIsAlts := n.Value().(grammar.Alternatives)
+		if !valueIsAlts || !context.canCombineAltsWithLoop(alts) {
+			guard(n, n.Property().Text())
 		}
 		decls = collectLookaheadDecls(context, decls, prefix+n.Property().Text(), n.Value())
 	case grammar.CrossRef:
 		decls = collectLookaheadDecls(context, decls, prefix, n.Rule())
 	case grammar.RuleCall:
-		if n.Cardinality() != CardinalityOne {
-			decls = append(decls, lookaheadDecl{node: n, base: prefix + cardinalityWord(n.Cardinality()), lookup: ll1DecisionOpt(context.atnData, n)})
-		}
+		guard(n, "")
 	}
 	return decls
 }
@@ -1144,70 +1174,68 @@ func generateParseFunction(node codegen.Node, context *ParserGeneratorContext, r
 		panic("Unable to find return type for rule: " + rule.Name())
 	}
 	context.inCompositeRule = false
-	receiverType := context.receiverType()
 	if context.completion {
-		node.AppendLine("func (p *", receiverType, ") Parse", rule.Name(), "() {")
-		node.Indent(func(n codegen.Node) {
-			n.AppendLine("p.cp.EnterRule(", strconv.Quote(returnType.Name()), ", ", context.atnData.ruleStart(rule), ")")
-			n.AppendLine("defer p.cp.ExitRule()")
-			generateAbstractElementParser(n, context, rule.Body())
-		})
-		node.AppendLine("}")
-		node.AppendLine()
-	} else {
-		node.AppendLine("func (p *", receiverType, ") Parse", rule.Name(), "() ", returnType.Name(), " {")
-		node.Indent(func(n codegen.Node) {
-			lazy := firstCurrentTouch(rule.Body()) == touchReplace
-			context.lazyCurrent = lazy
-			context.currentNil = lazy
-			context.currentType = returnType.Name()
-			context.deferredTokens = nil
-			context.deferredSeq = 0
-			if lazy {
-				// At least one path replaces `current` before touching it, so
-				// the placeholder node is only allocated where actually needed.
-				if !delegatesWithoutStart(rule.Body()) {
-					n.AppendLine("startPos := p.state.LA(1).Range.Start")
-				}
-				n.AppendLine("var current ", returnType.Name())
-			} else {
-				n.AppendLine("current := New", returnType.Name(), "()")
-				n.AppendLine("current.SetTextRangeStart(p.state.LA(1).Range.Start)")
-			}
-			// Generate new lexical scope for actions that immediately trigger on rule start
-			n.AppendLine("{")
-			generateAbstractElementParser(n, context, rule.Body())
-			n.AppendLine("}")
-			context.materializeCurrentGuard(n)
-			context.lazyCurrent = false
-			n.AppendLine("current.SetTextRangeEnd(p.state.LA(0).Range.End)")
-			n.AppendLine("return current")
-		})
-		node.AppendLine("}")
-		node.AppendLine()
+		generateCompletionParseFunction(node, context, rule, returnType.Name())
+		return
 	}
+	node.AppendLine("func (p *Parser) Parse", rule.Name(), "() ", returnType.Name(), " {")
+	node.Indent(func(n codegen.Node) {
+		lazy := firstCurrentTouch(rule.Body()) == touchReplace
+		context.lazyCurrent = lazy
+		context.currentNil = lazy
+		context.currentType = returnType.Name()
+		context.deferredTokens = nil
+		context.deferredSeq = 0
+		if lazy {
+			// At least one path replaces `current` before touching it, so
+			// the placeholder node is only allocated where actually needed.
+			if !delegatesWithoutStart(rule.Body()) {
+				n.AppendLine("startPos := p.state.LA(1).Range.Start")
+			}
+			n.AppendLine("var current ", returnType.Name())
+		} else {
+			n.AppendLine("current := New", returnType.Name(), "()")
+			n.AppendLine("current.SetTextRangeStart(p.state.LA(1).Range.Start)")
+		}
+		// Generate new lexical scope for actions that immediately trigger on rule start
+		n.AppendLine("{")
+		generateAbstractElementParser(n, context, rule.Body())
+		n.AppendLine("}")
+		context.materializeCurrentGuard(n)
+		context.lazyCurrent = false
+		n.AppendLine("current.SetTextRangeEnd(p.state.LA(0).Range.End)")
+		n.AppendLine("return current")
+	})
+	node.AppendLine("}")
+	node.AppendLine()
 }
 
 func generateCompositeParseFunction(node codegen.Node, context *ParserGeneratorContext, rule grammar.CompositeRule) {
 	context.inCompositeRule = true
-	receiverType := context.receiverType()
 	if context.completion {
-		node.AppendLine("func (p *", receiverType, ") Parse", rule.Name(), "() {")
-		node.Indent(func(n codegen.Node) {
-			n.AppendLine("p.cp.EnterRule(\"\", ", context.atnData.ruleStart(rule), ")")
-			n.AppendLine("defer p.cp.ExitRule()")
-			generateAbstractElementParser(n, context, rule.Body())
-		})
-		node.AppendLine("}")
-		node.AppendLine()
-	} else {
-		node.AppendLine("func (p *", receiverType, ") Parse", rule.Name(), "(current core.CompositeNode) {")
-		node.Indent(func(n codegen.Node) {
-			generateAbstractElementParser(n, context, rule.Body())
-		})
-		node.AppendLine("}")
-		node.AppendLine()
+		generateCompletionParseFunction(node, context, rule, "")
+		return
 	}
+	node.AppendLine("func (p *Parser) Parse", rule.Name(), "(current core.CompositeNode) {")
+	node.Indent(func(n codegen.Node) {
+		generateAbstractElementParser(n, context, rule.Body())
+	})
+	node.AppendLine("}")
+	node.AppendLine()
+}
+
+// generateCompletionParseFunction emits the completion-parser function of a
+// parser or composite rule. It builds no AST, so both kinds share one shape;
+// typeName is the rule's return type, empty for composite rules.
+func generateCompletionParseFunction(node codegen.Node, context *ParserGeneratorContext, rule grammar.AbstractRuleWithBody, typeName string) {
+	node.AppendLine("func (p *CompletionParser) Parse", rule.Name(), "() {")
+	node.Indent(func(n codegen.Node) {
+		n.AppendLine("p.cp.EnterRule(", strconv.Quote(typeName), ", ", context.atnData.ruleStart(rule), ")")
+		n.AppendLine("defer p.cp.ExitRule()")
+		generateAbstractElementParser(n, context, rule.Body())
+	})
+	node.AppendLine("}")
+	node.AppendLine()
 }
 
 // receiverType is the Go struct name that owns the generated Parse methods.
@@ -1314,36 +1342,41 @@ func generateAbstractElementParser(node codegen.Node, context *ParserGeneratorCo
 			// Decision states in the ATN are keyed by the assignable value
 			// (RuleCall, Keyword, etc.), not by the Assignment wrapper itself.
 			syncCall := buildSyncCall(context, e.Value())
+			store := storeAssignedValue(context, e)
 			// When the value is a combinable Alternatives, use the combined path
 			// that folds the loop guard into the OR switch's default case.
 			if alts, ok := e.Value().(grammar.Alternatives); ok && element.Cardinality() != CardinalityOne && context.canCombineAltsWithLoop(alts) {
-				generateCombinedAssignmentParser(indent, context, e, alts, syncCall, element.Cardinality())
+				generateCombinedLoop(indent, context, alts, syncCall, element.Cardinality(), assignableCase(context, store))
 				return
 			}
 			generateCardinality(indent, func(n codegen.Node) {
-				generateAssignable(n, context, e.Value(), func(n2 codegen.Node, resultName string) {
-					if context.completion {
-						return
-					}
-					n2.AppendLine("if ", resultName, " != nil {")
-					if _, ok := e.Value().(grammar.CrossRef); ok {
-						declaringInterfaceName := getDeclaringInterface(e)
-						// For cross-references, we need to create a Reference object
-						resultName = "p.referencesConstructor." + declaringInterfaceName + e.Property().Text() + "(current, " + resultName + ")"
-					}
-					n2.Indent(func(in codegen.Node) {
-						switch e.Operator() {
-						case "+=":
-							in.AppendLine("current.Set", e.Property().Text(), "Item(", resultName, ")")
-						default:
-							in.AppendLine("current.Set", e.Property().Text(), "(", resultName, ")")
-						}
-					})
-					n2.AppendLine("}")
-				})
+				generateAssignable(n, context, e.Value(), store)
 			}, func(n codegen.Node) {
 				n.Append(guardCall(context, element))
 			}, syncCall, element.Cardinality())
+		})
+		node.AppendLine("}")
+	}
+}
+
+// storeAssignedValue returns the callback that stores a parsed value, held in
+// the generated variable resultName, in the property of the assignment.
+func storeAssignedValue(context *ParserGeneratorContext, e grammar.Assignment) func(node codegen.Node, resultName string) {
+	return func(node codegen.Node, resultName string) {
+		if context.completion {
+			return
+		}
+		node.AppendLine("if ", resultName, " != nil {")
+		if _, ok := e.Value().(grammar.CrossRef); ok {
+			// For cross-references, we need to create a Reference object
+			resultName = "p.referencesConstructor." + getDeclaringInterface(e) + e.Property().Text() + "(current, " + resultName + ")"
+		}
+		setter := "current.Set" + e.Property().Text()
+		if e.Operator() == "+=" {
+			setter += "Item"
+		}
+		node.Indent(func(in codegen.Node) {
+			in.AppendLine(setter, "(", resultName, ")")
 		})
 		node.AppendLine("}")
 	}
@@ -1358,29 +1391,22 @@ func generateAssignable(node codegen.Node, context *ParserGeneratorContext, assi
 	case grammar.RuleCall:
 		cb(node, generateRuleCallParser(node, context, a))
 	case grammar.Alternatives:
-		generateAssignableAlternatives(node, context, a, cb)
+		// Any cardinality guard of the enclosing assignment has already passed
+		// here, so a failed prediction is a genuine syntax error.
+		generateOrSwitch(node, context, a, orExit{reportError: true}, assignableCase(context, cb))
 	default:
 		panic("Unresolved assignment assignable")
 	}
 }
 
-func generateAssignableAlternatives(node codegen.Node, context *ParserGeneratorContext, alts grammar.Alternatives, cb func(node codegen.Node, resultName string)) {
-	node.AppendLine(orSwitchHead(context, alts))
-	for i, alt := range alts.Alts() {
-		node.AppendLine("case ", strconv.Itoa(i), ":")
-		node.Indent(func(in codegen.Node) {
-			if assignable, ok := alt.(grammar.Assignable); ok {
-				generateAssignable(in, context, assignable, cb)
-			}
-		})
+// assignableCase returns the case emitter for the alternatives of an assigned
+// value: each alternative is parsed and handed to cb.
+func assignableCase(context *ParserGeneratorContext, cb func(node codegen.Node, resultName string)) func(codegen.Node, grammar.Element) {
+	return func(node codegen.Node, alt grammar.Element) {
+		if assignable, ok := alt.(grammar.Assignable); ok {
+			generateAssignable(node, context, assignable, cb)
+		}
 	}
-	// Any cardinality guard of the enclosing assignment has already passed
-	// here, so a failed prediction is a genuine syntax error.
-	node.AppendLine("default:")
-	node.Indent(func(in codegen.Node) {
-		in.AppendLine("p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)")
-	})
-	node.AppendLine("}")
 }
 
 func generateGroupParser(node codegen.Node, context *ParserGeneratorContext, group grammar.Group) {
@@ -1419,77 +1445,49 @@ func generateKeywordParser(node codegen.Node, context *ParserGeneratorContext, k
 
 func generateRuleCallParser(node codegen.Node, context *ParserGeneratorContext, ruleCall grammar.RuleCall) string {
 	target := ruleCall.Rule().Ref(ctx.Background())
-	var result string
-	switch target.(type) {
-	case grammar.AbstractTokenRule:
-		result = "token"
-	default:
-		result = "result"
+	tokenRule, isToken := target.(grammar.AbstractTokenRule)
+	_, isComposite := target.(grammar.CompositeRule)
+	// call emits the invocation of the target's Parse function, bracketed by the
+	// rule-stack bookkeeping. assign is an optional "result := " prefix.
+	call := func(n codegen.Node, assign, arg string) {
+		n.AppendLine("p.state.EnterRule(", context.atnData.followState(ruleCall), ")")
+		n.AppendLine(assign, "p.Parse", target.Name(), "(", arg, ")")
+		n.AppendLine("p.state.ExitRule()")
 	}
-	first := true
 	generateCardinality(node, func(n codegen.Node) {
-		eq := "="
-		if first {
-			eq = ":="
-			first = false
-		}
-		switch t := target.(type) {
-		case grammar.AbstractTokenRule:
-			if context.completion {
-				n.AppendLine("p.state.Consume(", GeneratedTokenName(t), ")")
-			} else {
-				n.AppendLine("token ", eq, " p.state.Consume(", GeneratedTokenName(t), ")")
-				n.AppendLine("core.AssignToken(current, token, ", context.atnData.elementStateName(ruleCall), ")")
-			}
-		case grammar.ParserRule:
-			followName := context.atnData.followState(ruleCall)
-			n.AppendLine("p.state.EnterRule(", followName, ")")
-			if context.completion {
-				n.AppendLine("p.Parse", t.Name(), "()")
-			} else {
-				n.AppendLine("result ", eq, " p.Parse", t.Name(), "()")
-			}
-			n.AppendLine("p.state.ExitRule()")
-		case grammar.InfixRule:
-			followName := context.atnData.followState(ruleCall)
-			n.AppendLine("p.state.EnterRule(", followName, ")")
-			if context.completion {
-				n.AppendLine("p.Parse", t.Name(), "()")
-			} else {
-				n.AppendLine("result ", eq, " p.Parse", t.Name(), "()")
-			}
-			n.AppendLine("p.state.ExitRule()")
-		case grammar.CompositeRule:
-			followName := context.atnData.followState(ruleCall)
-			if context.completion {
-				// Composite rules in completion mode have the same no-arg shape
-				// as a regular rule; the generated Parse function has no `current` param.
-				n.AppendLine("p.state.EnterRule(", followName, ")")
-				n.AppendLine("p.Parse", t.Name(), "()")
-				n.AppendLine("p.state.ExitRule()")
-				return
-			}
-			if context.inCompositeRule {
-				n.AppendLine("p.state.EnterRule(", followName, ")")
-				n.AppendLine("p.Parse", t.Name(), "(current)")
-				n.AppendLine("p.state.ExitRule()")
-			} else {
-				n.AppendLine("result ", eq, " core.NewCompositeNode()")
-				n.AppendLine("result.SetTextRangeStart(p.state.LA(1).Range.Start)")
-				n.AppendLine("p.state.EnterRule(", followName, ")")
-				n.AppendLine("p.Parse", t.Name(), "(result)")
-				n.AppendLine("p.state.ExitRule()")
-				n.AppendLine("result.SetTextRangeEnd(p.state.LA(0).Range.End)")
-			}
+		switch {
+		case isToken && context.completion:
+			n.AppendLine("p.state.Consume(", GeneratedTokenName(tokenRule), ")")
+		case isToken:
+			n.AppendLine("token := p.state.Consume(", GeneratedTokenName(tokenRule), ")")
+			n.AppendLine("core.AssignToken(current, token, ", context.atnData.elementStateName(ruleCall), ")")
+		case context.completion:
+			// Completion parse functions build no AST: every rule kind,
+			// composite rules included, takes no argument and returns nothing.
+			call(n, "", "")
+		case isComposite && context.inCompositeRule:
+			call(n, "", "current")
+		case isComposite:
+			n.AppendLine("result := core.NewCompositeNode()")
+			n.AppendLine("result.SetTextRangeStart(p.state.LA(1).Range.Start)")
+			call(n, "", "result")
+			n.AppendLine("result.SetTextRangeEnd(p.state.LA(0).Range.End)")
+		default:
+			call(n, "result := ", "")
 		}
 	}, func(n codegen.Node) { n.Append(guardCall(context, ruleCall)) }, "", ruleCall.Cardinality())
-	return result
+	if isToken {
+		return "token"
+	}
+	return "result"
 }
 
 func generateAlternativesParser(node codegen.Node, context *ParserGeneratorContext, alts grammar.Alternatives) {
 	syncCall := buildSyncCall(context, alts)
 	if context.canCombineAlternatives(alts) {
-		generateCombinedAlternativesParser(node, context, alts, syncCall)
+		generateCombinedLoop(node, context, alts, syncCall, alts.Cardinality(), func(n codegen.Node, alt grammar.Element) {
+			generateAbstractElementParser(n, context, alt)
+		})
 		return
 	}
 	// When `current` is still unallocated, each alternative starts from the
@@ -1501,27 +1499,18 @@ func generateAlternativesParser(node codegen.Node, context *ParserGeneratorConte
 	// switch for the branches that allocated nothing.
 	deferredBefore := append([]deferredToken(nil), context.deferredTokens...)
 	generateCardinality(node, func(n codegen.Node) {
-		n.AppendLine(orSwitchHead(context, alts))
-		for i, alt := range alts.Alts() {
-			n.AppendLine("case ", strconv.Itoa(i), ":")
-			n.Indent(func(in codegen.Node) {
-				if lazyBranches {
-					context.currentNil = true
-					context.deferredTokens = append([]deferredToken(nil), deferredBefore...)
-				}
-				generateAbstractElementParser(in, context, alt)
-				if len(context.deferredTokens) > len(deferredBefore) {
-					// The branch deferred keywords of its own but never
-					// allocated `current`; flush them while they are in scope.
-					context.ensureCurrent(in)
-				}
-			})
-		}
-		n.AppendLine("default:")
-		n.Indent(func(in codegen.Node) {
-			in.AppendLine("p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)")
+		generateOrSwitch(n, context, alts, orExit{reportError: true}, func(in codegen.Node, alt grammar.Element) {
+			if lazyBranches {
+				context.currentNil = true
+				context.deferredTokens = append([]deferredToken(nil), deferredBefore...)
+			}
+			generateAbstractElementParser(in, context, alt)
+			if len(context.deferredTokens) > len(deferredBefore) {
+				// The branch deferred keywords of its own but never
+				// allocated `current`; flush them while they are in scope.
+				context.ensureCurrent(in)
+			}
 		})
-		n.AppendLine("}")
 		if lazyBranches {
 			context.currentNil = true
 			context.deferredTokens = deferredBefore
@@ -1536,34 +1525,25 @@ func generateAlternativesParser(node codegen.Node, context *ParserGeneratorConte
 // where the OR lookahead drives both the entry/continuation guard and the
 // alternative selection. The loop structure is identical for both bare
 // Alternatives and Assignment-wrapped Alternatives; only the case bodies differ,
-// so emitCases is the caller's responsibility.
-func generateCombinedLoop(node codegen.Node, context *ParserGeneratorContext, alts grammar.Alternatives, syncCall, cardinality string, emitCases func(codegen.Node)) {
+// so emitCase is the caller's responsibility.
+func generateCombinedLoop(node codegen.Node, context *ParserGeneratorContext, alts grammar.Alternatives, syncCall, cardinality string, emitCase func(codegen.Node, grammar.Element)) {
+	sync := func(n codegen.Node) {
+		if syncCall != "" {
+			n.AppendLine(syncCall)
+		}
+	}
 	switch cardinality {
 	case CardinalityOptional:
-		if syncCall != "" {
-			node.AppendLine(syncCall)
-		}
-		node.AppendLine(orSwitchHeadAlt(context, alts))
-		emitCases(node)
-		node.AppendLine("}")
+		sync(node)
+		generateOrSwitch(node, context, alts, orExit{}, emitCase)
 	case CardinalityZeroOrMore:
-		if syncCall != "" {
-			node.AppendLine(syncCall)
-		}
+		sync(node)
 		label := context.nextLoopLabel()
 		node.AppendLine(label + ":")
 		node.AppendLine("for {")
 		node.Indent(func(n codegen.Node) {
-			n.AppendLine(orSwitchHeadAlt(context, alts))
-			emitCases(n)
-			n.AppendLine("default:")
-			n.Indent(func(in codegen.Node) {
-				in.AppendLine("break " + label)
-			})
-			n.AppendLine("}")
-			if syncCall != "" {
-				n.AppendLine(syncCall)
-			}
+			generateOrSwitch(n, context, alts, orExit{breakLabel: label}, emitCase)
+			sync(n)
 		})
 		node.AppendLine("}")
 	case CardinalityOneOrMore:
@@ -1571,74 +1551,11 @@ func generateCombinedLoop(node codegen.Node, context *ParserGeneratorContext, al
 		node.AppendLine(label + ":")
 		node.AppendLine("for first := true; ; first = false {")
 		node.Indent(func(n codegen.Node) {
-			n.AppendLine(orSwitchHead(context, alts))
-			emitCases(n)
-			n.AppendLine("default:")
-			n.Indent(func(in codegen.Node) {
-				in.AppendLine("if !first {")
-				in.Indent(func(iin codegen.Node) {
-					iin.AppendLine("break " + label)
-				})
-				in.AppendLine("}")
-				in.AppendLine("p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)")
-			})
-			n.AppendLine("}")
-			if syncCall != "" {
-				n.AppendLine(syncCall)
-			}
+			generateOrSwitch(n, context, alts, orExit{breakLabel: label, reportError: true}, emitCase)
+			sync(n)
 		})
 		node.AppendLine("}")
 	}
-}
-
-// generateCombinedAlternativesParser emits the combined loop/optional pattern
-// for a bare Alternatives node — the OR lookahead drives both the
-// entry/continuation guard and the alternative selection.
-func generateCombinedAlternativesParser(node codegen.Node, context *ParserGeneratorContext, alts grammar.Alternatives, syncCall string) {
-	emitCases := func(n codegen.Node) {
-		for i, alt := range alts.Alts() {
-			n.AppendLine("case ", strconv.Itoa(i), ":")
-			n.Indent(func(in codegen.Node) {
-				generateAbstractElementParser(in, context, alt)
-			})
-		}
-	}
-	generateCombinedLoop(node, context, alts, syncCall, alts.Cardinality(), emitCases)
-}
-
-// generateCombinedAssignmentParser emits the combined loop/optional pattern for
-// an Assignment whose value is an Alternatives node.
-func generateCombinedAssignmentParser(node codegen.Node, context *ParserGeneratorContext, e grammar.Assignment, alts grammar.Alternatives, syncCall, cardinality string) {
-	resultCb := func(n codegen.Node, resultName string) {
-		if context.completion {
-			return
-		}
-		n.AppendLine("if ", resultName, " != nil {")
-		if _, ok := e.Value().(grammar.CrossRef); ok {
-			interfaceName := getDeclaringInterface(e)
-			resultName = "p.referencesConstructor." + interfaceName + e.Property().Text() + "(current, " + resultName + ")"
-		}
-		n.Indent(func(in codegen.Node) {
-			switch e.Operator() {
-			case "+=":
-				in.AppendLine("current.Set", e.Property().Text(), "Item(", resultName, ")")
-			default:
-				in.AppendLine("current.Set", e.Property().Text(), "(", resultName, ")")
-			}
-		})
-		n.AppendLine("}")
-	}
-	emitCases := func(n codegen.Node) {
-		for i, alt := range alts.Alts() {
-			n.AppendLine("case ", strconv.Itoa(i), ":")
-			n.Indent(func(in codegen.Node) {
-				if assignable, ok := alt.(grammar.Assignable); ok {
-					generateAssignable(in, context, assignable, resultCb)
-				}
-			})
-		}
-	}
-	generateCombinedLoop(node, context, alts, syncCall, cardinality, emitCases)
 }
 
 // generateCardinality emits the loop/guard wrapper for a single grammar element.
