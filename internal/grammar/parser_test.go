@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	core "typefox.dev/fastbelt"
 	"typefox.dev/fastbelt/test"
 )
 
@@ -193,9 +194,126 @@ func TestNoViableAlternativeListsExpectedTokensByName(t *testing.T) {
 			"grammar X;\ntoken A: /a/ -> ;",
 			"No viable alternative at input ';', expected one of: 'mode', 'pop', 'push'.",
 		},
+		{
+			// Alternatives nested in an assignment inside an optional group:
+			// ("." Property=[Field:ID] Operator=("+=" | "=") "current")?
+			"grammar X;\nA: {Foo.Bar current};",
+			"No viable alternative at input 'current', expected one of: '+=', '='.",
+		},
+		{
+			"grammar X;\nA: {Foo.Bar};",
+			"No viable alternative at input '}', expected one of: '+=', '='.",
+		},
+		{
+			// "?=" is an assignment operator, but not an action operator: each
+			// decision reports its own alternatives.
+			"grammar X;\nA: {Foo.Bar ?= current};",
+			"No viable alternative at input '?=', expected one of: '+=', '='.",
+		},
+		{
+			// An absent optional assignment (Associativity=("left" | "right")?)
+			// is not an error by itself; the next mandatory element reports.
+			"grammar X;\ninfix B on P: ;",
+			"No viable alternative at input ';', expected one of: 'ID', 'StringLiteral'.",
+		},
+		{
+			"grammar X;\ninfix B on P: left ;",
+			"No viable alternative at input ';', expected one of: 'ID', 'StringLiteral'.",
+		},
 	} {
 		doc := f.Parse(tc.src)
 		require.Len(t, doc.Document.ParserErrors, 1, tc.src)
 		assert.Equal(t, tc.msg, doc.Document.ParserErrors[0].Msg, tc.src)
 	}
+}
+
+// The no-viable-alternative error of an assignment's alternatives is reported
+// on the offending token.
+func TestAssignmentAlternativesErrorPosition(t *testing.T) {
+	f := test.New(t, CreateServices())
+	src := "grammar X;\ntoken A: /a/ -> ;"
+	doc := f.Parse(src)
+	require.Len(t, doc.Document.ParserErrors, 1)
+	token := doc.Document.ParserErrors[0].Token
+	require.NotNil(t, token)
+	assert.Equal(t, ";", token.Image)
+	assert.Equal(t, ";", src[token.Range.Start:token.Range.End])
+}
+
+// A failed assignment alternative leaves the property unset and does not keep
+// the parser from recovering at the next declaration.
+func TestAssignmentAlternativesErrorRecovers(t *testing.T) {
+	f := test.New(t, CreateServices())
+	doc := f.Parse("grammar X;\ntoken A: /a/ -> ;\ntoken B: /b/ -> pop;")
+	require.Len(t, doc.Document.ParserErrors, 1)
+	a := test.MustFindNamedNode[TokenDecl](doc, "A")
+	b := test.MustFindNamedNode[TokenDecl](doc, "B")
+	require.NotNil(t, a.Command())
+	assert.Equal(t, "", a.Command().Type())
+	assert.Nil(t, a.Command().TypeToken())
+	require.NotNil(t, b.Command())
+	assert.Equal(t, "pop", b.Command().Type())
+}
+
+// Every alternative of an assignment stores the keyword it matched.
+func TestAssignmentAlternativesStoreMatchedKeyword(t *testing.T) {
+	f := test.New(t, CreateServices())
+
+	t.Run("TokenCommand.Type", func(t *testing.T) {
+		for _, command := range []string{"push", "pop", "mode"} {
+			doc := f.Parse("grammar X;\ntoken A: /a/ -> " + command + ";")
+			doc.AssertNoParseErrors()
+			token := test.MustFindNamedNode[TokenDecl](doc, "A")
+			require.NotNil(t, token.Command(), command)
+			assert.Equal(t, command, token.Command().Type())
+		}
+	})
+
+	t.Run("PrimitiveType.Type", func(t *testing.T) {
+		for _, primitive := range []string{"string", "bool", "composite"} {
+			doc := f.Parse("grammar X;\ninterface A { F " + primitive + " }")
+			doc.AssertNoParseErrors()
+			field := test.MustFindNamedNode[Field](doc, "F")
+			fieldType, ok := field.Type().(PrimitiveType)
+			require.True(t, ok, primitive)
+			assert.Equal(t, primitive, fieldType.Type())
+		}
+	})
+
+	t.Run("Assignment.Operator", func(t *testing.T) {
+		doc := f.Parse("grammar X;\nA: B+=ID C=ID D?=ID;")
+		doc.AssertNoParseErrors()
+		var operators []string
+		for node := range core.AllNodes(doc.Document.Root) {
+			if assignment, ok := node.(Assignment); ok {
+				operators = append(operators, assignment.Operator())
+			}
+		}
+		assert.Equal(t, []string{"+=", "=", "?="}, operators)
+	})
+
+	t.Run("Action.Operator", func(t *testing.T) {
+		doc := f.Parse("grammar X;\nA: {Foo.Bar+=current} {Foo.Bar=current} {Foo};")
+		doc.AssertNoParseErrors()
+		var operators []string
+		for node := range core.AllNodes(doc.Document.Root) {
+			if action, ok := node.(Action); ok {
+				operators = append(operators, action.Operator())
+			}
+		}
+		// The operator sits in an optional group: the last action has none.
+		assert.Equal(t, []string{"+=", "=", ""}, operators)
+	})
+
+	t.Run("PrecedenceGroup.Associativity", func(t *testing.T) {
+		doc := f.Parse("grammar X;\ninfix B on P: left \"*\" > right \"=\" > \"+\";")
+		doc.AssertNoParseErrors()
+		g := doc.Document.Root.(Grammar)
+		require.Len(t, g.InfixRules(), 1)
+		var associativities []string
+		for _, group := range g.InfixRules()[0].Groups() {
+			associativities = append(associativities, group.Associativity())
+		}
+		assert.Equal(t, []string{"left", "right", ""}, associativities)
+	})
 }

@@ -24,8 +24,7 @@ type LookaheadValue struct {
 // generated parser performs, so the prediction strategy can be swapped out (e.g.
 // for semantic or context-sensitive prediction) without touching the parser.
 //
-// The default implementation delegates each decision to the same primitive the
-// inline parser uses: static LL(1) (Lookahead) for decisions a single token
+// The default implementation uses static LL(1) (Lookahead) for decisions a single token
 // disambiguates, ALL(*) (AdaptivePredict) for the rest. Because the generated
 // file shares a package with parser_gen.go, it reuses the lookahead tables and
 // ATN-decision indices defined there.
