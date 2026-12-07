@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	core "typefox.dev/fastbelt"
+	"typefox.dev/fastbelt/test"
 	"typefox.dev/fastbelt/util/service"
 	"typefox.dev/fastbelt/workspace"
 	"typefox.dev/lsp"
@@ -58,7 +59,11 @@ func TestInitializerLoadsExamplesFolder(t *testing.T) {
 }
 
 func TestInitializerWalksVirtualFileSystem(t *testing.T) {
-	vfs := workspace.NewVirtualFileSystemProvider()
+
+	sc := service.NewContainer()
+	vfs := test.SetupVirtualFileSystem(sc)
+	SetupServices(sc)
+	sc.Seal()
 	write := func(path string) {
 		require.NoError(t, vfs.WriteFile(core.FileURI(path), []byte("module m")))
 	}
@@ -68,13 +73,6 @@ func TestInitializerWalksVirtualFileSystem(t *testing.T) {
 	write("/ws/.hidden/c.calc")     // hidden directories are skipped
 	write("/ws/nested/.git/d.calc") // ...also when nested
 	write("/other/e.calc")          // outside the workspace folder
-
-	sc := service.NewContainer()
-	fs := workspace.NewDefaultFileSystem()
-	fs.RegisterProvider(core.FileScheme, vfs)
-	sc.Put[workspace.FileSystem](fs)
-	SetupServices(sc)
-	sc.Seal()
 
 	// A document registered before initialization must not be replaced.
 	docs := sc.MustGet[workspace.DocumentManager]()
@@ -92,15 +90,11 @@ func TestInitializerWalksVirtualFileSystem(t *testing.T) {
 }
 
 func TestInitializerContinuesAfterMissingFolder(t *testing.T) {
-	vfs := workspace.NewVirtualFileSystemProvider()
-	require.NoError(t, vfs.WriteFile(core.FileURI("/ws/a.calc"), []byte("module m")))
-
 	sc := service.NewContainer()
-	fs := workspace.NewDefaultFileSystem()
-	fs.RegisterProvider(core.FileScheme, vfs)
-	sc.Put[workspace.FileSystem](fs)
+	vfs := test.SetupVirtualFileSystem(sc)
 	SetupServices(sc)
 	sc.Seal()
+	require.NoError(t, vfs.WriteFile(core.FileURI("/ws/a.calc"), []byte("module m")))
 
 	// The missing folder is logged and skipped; the next folder is still walked.
 	uris := initialize(t, sc, core.FileURI("/missing"), core.FileURI("/ws"))
