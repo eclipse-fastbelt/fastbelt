@@ -115,7 +115,7 @@ type DefaultFileSystem struct {
 	providers map[string]*providerRegistration
 }
 
-// providerRegistration is a single call of [DefaultFileSystem.RegisterProvider].
+// This is required for the disposal returned by [DefaultFileSystem.RegisterProvider].
 // Its pointer identifies the registration: providers themselves cannot be
 // compared reliably, as they may be of an uncomparable type, be registered
 // more than once, or be distinct zero-size values that share an address.

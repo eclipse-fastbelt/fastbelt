@@ -36,9 +36,9 @@ type DocumentUpdater interface {
 	Update(ctx context.Context, changed []textdoc.Handle, deleted []core.URI)
 	// OnUpdate registers a [DocumentUpdateListener] that is called for every
 	// update that changes or deletes a document.
-	// The returned function removes the listener again; calling it more than
-	// once has no effect. An update that is already notifying its listeners
-	// may still call a listener that was removed in the meantime.
+	// The returned function removes the listener again; calling the returned
+	// function more than once has no effect. An update that is already notifying
+	// its listeners may still call a listener that was removed in the meantime.
 	OnUpdate(listener DocumentUpdateListener) (dispose func())
 }
 

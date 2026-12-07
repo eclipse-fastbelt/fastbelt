@@ -62,6 +62,21 @@ type Fixture struct {
 	marking *TestMarking
 }
 
+// SetupVirtualFileSystem can be used in test setups to register a file system that
+// operates on an in-memory tree of directories and files. Returns the file system provider
+// that allows to write, read, and delete files.
+func SetupVirtualFileSystem(sc *service.Container) *workspace.VirtualFileSystemProvider {
+	vfs := workspace.NewVirtualFileSystemProvider()
+	fs := workspace.NewDefaultFileSystem()
+	fs.RegisterProvider(core.FileScheme, vfs)
+	if sc.Has[workspace.FileSystem]() {
+		sc.Override[workspace.FileSystem](fs)
+	} else {
+		sc.Put[workspace.FileSystem](fs)
+	}
+	return vfs
+}
+
 // New creates a [Fixture] backed by the given service container.
 // It uses [DefaultMarking] and [context.Background].
 func New(t testing.TB, sc *service.Container) *Fixture {
