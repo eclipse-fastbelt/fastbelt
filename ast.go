@@ -38,7 +38,7 @@ type AstNode interface {
 	// When constructing an AST programmatically, use [AssignContainers] to link the node in the AST.
 	SetContainer(container AstNode, containerField unique.Handle[string], index int)
 	// Tokens returns the tokens associated with the node.
-	Tokens() []*Token
+	Tokens() NodeTokens
 	// AppendToken appends token to the node's token list.
 	AppendToken(token *Token)
 	// PrependToken inserts token at the front of the node's token list.
@@ -83,7 +83,7 @@ type AstNodeBase struct {
 	container      AstNode
 	containerField unique.Handle[string]
 	containerIndex int
-	tokens         []*Token
+	tokens         NodeTokens
 	// tokenBuf is a small preallocated buffer to avoid heap allocations for nodes with few tokens.
 	// It is used as the backing array for the tokens slice when the node has 4 or fewer tokens.
 	// Massively reduces the amount of allocations required for most languages, which increases
@@ -149,7 +149,7 @@ func (node *AstNodeBase) SetContainer(container AstNode, field unique.Handle[str
 }
 
 // Tokens returns the tokens associated with the node.
-func (node *AstNodeBase) Tokens() []*Token {
+func (node *AstNodeBase) Tokens() NodeTokens {
 	if node != nil {
 		return node.tokens
 	} else {
