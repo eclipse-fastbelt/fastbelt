@@ -101,8 +101,8 @@
 // only, not through the CLI) and run after the Go code has been generated.
 // They receive a read-only view of the build: languages, token types and
 // modes, the grammar source files and AST, and the derived types. See
-// [typefox.dev/fastbelt/pluginapi] for writing plugins and
-// [typefox.dev/fastbelt/plugins] for the plugins shipped with Fastbelt.
+// [typefox.dev/fastbelt/cmd/pluginapi] for writing plugins and
+// [typefox.dev/fastbelt/cmd/plugins] for the plugins shipped with Fastbelt.
 //
 // # To Go Further
 //

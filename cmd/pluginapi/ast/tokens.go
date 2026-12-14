@@ -5,7 +5,7 @@
 package ast
 
 import (
-	"typefox.dev/fastbelt/pluginapi/tokens"
+	"typefox.dev/fastbelt/cmd/pluginapi/tokens"
 	"typefox.dev/fastbelt/util/collections"
 )
 
@@ -21,7 +21,7 @@ type AbstractTokenRule interface {
 
 // TokenDeclaration is the declaration of a token type: a [TokenDecl] or
 // [TokenGroup]. See
-// [typefox.dev/fastbelt/pluginapi.BuildArtifacts] for the lookup from a
+// [typefox.dev/fastbelt/cmd/pluginapi.BuildArtifacts] for the lookup from a
 // token type.
 type TokenDeclaration interface {
 	Node

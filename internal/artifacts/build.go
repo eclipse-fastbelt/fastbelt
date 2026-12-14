@@ -8,10 +8,10 @@ import (
 	"errors"
 
 	core "typefox.dev/fastbelt"
+	"typefox.dev/fastbelt/cmd/pluginapi"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
 	"typefox.dev/fastbelt/internal/generator"
 	"typefox.dev/fastbelt/internal/grammar"
-	"typefox.dev/fastbelt/pluginapi"
-	"typefox.dev/fastbelt/pluginapi/ast"
 )
 
 // BuildInput holds what [Build] converts into the artifacts of a build.

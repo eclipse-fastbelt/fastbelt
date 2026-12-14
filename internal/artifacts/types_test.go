@@ -12,9 +12,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 	core "typefox.dev/fastbelt"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
+	"typefox.dev/fastbelt/cmd/pluginapi/types"
 	"typefox.dev/fastbelt/examples/arithmetics"
-	"typefox.dev/fastbelt/pluginapi/ast"
-	"typefox.dev/fastbelt/pluginapi/types"
 	"typefox.dev/fastbelt/util/collections"
 )
 

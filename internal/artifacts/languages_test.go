@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
 	"typefox.dev/fastbelt/internal/grammar"
-	"typefox.dev/fastbelt/pluginapi/ast"
 )
 
 func TestEntryRules(t *testing.T) {

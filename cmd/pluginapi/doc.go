@@ -35,7 +35,7 @@
 //	}
 //
 // See the package example for a complete, runnable plugin. Plugins
-// maintained as part of Fastbelt live in [typefox.dev/fastbelt/plugins].
+// maintained as part of Fastbelt live in [typefox.dev/fastbelt/cmd/plugins].
 //
 // # Registering a plugin
 //
@@ -165,7 +165,7 @@
 // All artifact interfaces except [Plugin] are sealed: each has unexported
 // marker methods, which Fastbelt's implementations get by embedding the seal
 // type of the artifact, such as [BuildArtifactsSeal] or
-// [typefox.dev/fastbelt/pluginapi/ast.KeywordSeal]. The seals are not meant
+// [typefox.dev/fastbelt/cmd/pluginapi/ast.KeywordSeal]. The seals are not meant
 // for plugins; plugins neither implement the artifact interfaces nor embed
 // the seals.
 //
@@ -196,8 +196,8 @@
 // # Testing plugins
 //
 // Since plugins cannot construct artifacts, the package
-// [typefox.dev/fastbelt/pluginapi/plugintest] provides real ones for tests:
-// [typefox.dev/fastbelt/pluginapi/plugintest.Build] builds inline grammar
+// [typefox.dev/fastbelt/cmd/pluginapi/plugintest] provides real ones for tests:
+// [typefox.dev/fastbelt/cmd/pluginapi/plugintest.Build] builds inline grammar
 // text in temporary directories and returns the artifacts a plugin would
 // receive.
 //
@@ -216,7 +216,7 @@
 // Each package only imports the packages below it (and
 // [typefox.dev/fastbelt/util/collections]), and links between artifacts only
 // point down this stack. The test helper package
-// [typefox.dev/fastbelt/pluginapi/plugintest] sits on top; it runs complete
+// [typefox.dev/fastbelt/cmd/pluginapi/plugintest] sits on top; it runs complete
 // builds and therefore depends on [typefox.dev/fastbelt/cmd].
 //
 // The plugin API does not depend on the generator: the conversion from the

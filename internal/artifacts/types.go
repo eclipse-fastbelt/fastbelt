@@ -9,10 +9,10 @@ import (
 	"errors"
 	"fmt"
 
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
+	"typefox.dev/fastbelt/cmd/pluginapi/types"
 	"typefox.dev/fastbelt/internal/generator"
 	"typefox.dev/fastbelt/internal/grammar"
-	"typefox.dev/fastbelt/pluginapi/ast"
-	"typefox.dev/fastbelt/pluginapi/types"
 )
 
 // Types derives the types of the grammar interfaces, in declaration order.

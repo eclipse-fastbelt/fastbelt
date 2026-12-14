@@ -5,7 +5,7 @@
 package types
 
 import (
-	"typefox.dev/fastbelt/pluginapi/ast"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
 	"typefox.dev/fastbelt/util/collections"
 )
 

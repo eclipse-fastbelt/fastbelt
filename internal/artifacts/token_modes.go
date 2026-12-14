@@ -7,9 +7,9 @@ package artifacts
 import (
 	"fmt"
 
+	"typefox.dev/fastbelt/cmd/pluginapi/tokens"
 	"typefox.dev/fastbelt/internal/generator"
 	"typefox.dev/fastbelt/internal/grammar"
-	"typefox.dev/fastbelt/pluginapi/tokens"
 )
 
 // TokenModes converts the token modes of the generated lexer, as computed by

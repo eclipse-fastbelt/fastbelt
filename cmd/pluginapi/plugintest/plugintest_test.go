@@ -13,8 +13,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"typefox.dev/fastbelt/cmd"
-	"typefox.dev/fastbelt/pluginapi"
-	"typefox.dev/fastbelt/pluginapi/plugintest"
+	"typefox.dev/fastbelt/cmd/pluginapi"
+	"typefox.dev/fastbelt/cmd/pluginapi/plugintest"
 )
 
 const greetingGrammar = `

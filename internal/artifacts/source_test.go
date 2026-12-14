@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"typefox.dev/fastbelt/pluginapi/ast"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
 )
 
 type lineCol struct{ line, col int }

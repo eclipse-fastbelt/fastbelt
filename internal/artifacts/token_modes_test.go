@@ -11,11 +11,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"typefox.dev/fastbelt/cmd/pluginapi/tokens"
 	"typefox.dev/fastbelt/internal/generator"
 	"typefox.dev/fastbelt/internal/grammar"
 	"typefox.dev/fastbelt/internal/languages/multilang"
 	"typefox.dev/fastbelt/internal/languages/token_modes"
-	"typefox.dev/fastbelt/pluginapi/tokens"
 	"typefox.dev/fastbelt/test"
 )
 

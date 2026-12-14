@@ -4,7 +4,7 @@
 
 // Package types describes the resolved type structure (interfaces, fields,
 // supertypes) derived from a Fastbelt grammar, as handed to plugins via
-// [typefox.dev/fastbelt/pluginapi.BuildArtifacts].
+// [typefox.dev/fastbelt/cmd/pluginapi.BuildArtifacts].
 //
 // The types are descriptive values, not Go types: there is one [Type] per
 // interface declared in the grammar, in declaration order, which is also the
@@ -19,9 +19,9 @@
 //   - the parser rules returning the type ([Type.ReturnedBy]).
 //
 // Types, fields and field types link back to their declarations in
-// [typefox.dev/fastbelt/pluginapi/ast] ([Type.Declaration],
+// [typefox.dev/fastbelt/cmd/pluginapi/ast] ([Type.Declaration],
 // [Field.Declaration], [FieldType.Declaration]), but never up to
-// [typefox.dev/fastbelt/pluginapi]. Supertypes and subtypes link to each
+// [typefox.dev/fastbelt/cmd/pluginapi]. Supertypes and subtypes link to each
 // other, so the types form a graph with cycles.
 //
 // # Read-only, sealed interfaces

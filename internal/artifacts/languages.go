@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"slices"
 
+	"typefox.dev/fastbelt/cmd/pluginapi"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
+	"typefox.dev/fastbelt/cmd/pluginapi/tokens"
 	"typefox.dev/fastbelt/internal/grammar"
-	"typefox.dev/fastbelt/pluginapi"
-	"typefox.dev/fastbelt/pluginapi/ast"
-	"typefox.dev/fastbelt/pluginapi/tokens"
 )
 
 // LanguageConfig holds the configured values of one language of the build. It

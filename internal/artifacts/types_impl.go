@@ -5,8 +5,8 @@
 package artifacts
 
 import (
-	"typefox.dev/fastbelt/pluginapi/ast"
-	"typefox.dev/fastbelt/pluginapi/types"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
+	"typefox.dev/fastbelt/cmd/pluginapi/types"
 	"typefox.dev/fastbelt/util/collections"
 )
 

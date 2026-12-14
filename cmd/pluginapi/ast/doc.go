@@ -3,10 +3,10 @@
 // terms of the MIT License, which is available in the project root.
 
 // Package ast is a read-only mirror of the Fastbelt grammar AST, as handed to
-// plugins via [typefox.dev/fastbelt/pluginapi.BuildArtifacts].
+// plugins via [typefox.dev/fastbelt/cmd/pluginapi.BuildArtifacts].
 //
-// Nodes may link down to [typefox.dev/fastbelt/pluginapi/tokens], but never up
-// to [typefox.dev/fastbelt/pluginapi/types] or [typefox.dev/fastbelt/pluginapi].
+// Nodes may link down to [typefox.dev/fastbelt/cmd/pluginapi/tokens], but never up
+// to [typefox.dev/fastbelt/cmd/pluginapi/types] or [typefox.dev/fastbelt/cmd/pluginapi].
 //
 // # Structure
 //
@@ -48,7 +48,7 @@
 // declaration or group) link to the token type they produce or consume; a
 // [CrossRef] consumes the token of its [CrossRef.Rule]. For the reverse
 // direction, see
-// [typefox.dev/fastbelt/pluginapi.BuildArtifacts.TokenDeclaration]; there is
+// [typefox.dev/fastbelt/cmd/pluginapi.BuildArtifacts.TokenDeclaration]; there is
 // no list of the usages of a token type.
 //
 // [Node.Container] returns the parent node, and nil for the [Grammar] root.

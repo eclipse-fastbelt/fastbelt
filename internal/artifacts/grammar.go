@@ -10,15 +10,15 @@ import (
 	"reflect"
 
 	core "typefox.dev/fastbelt"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
+	"typefox.dev/fastbelt/cmd/pluginapi/tokens"
 	"typefox.dev/fastbelt/internal/generator"
 	"typefox.dev/fastbelt/internal/grammar"
-	"typefox.dev/fastbelt/pluginapi/ast"
-	"typefox.dev/fastbelt/pluginapi/tokens"
 )
 
 // Grammar converts the grammar AST into its plugin mirror. It also returns
 // the token declaration of each token type that has one, see
-// [typefox.dev/fastbelt/pluginapi.BuildArtifacts.TokenDeclaration].
+// [typefox.dev/fastbelt/cmd/pluginapi.BuildArtifacts.TokenDeclaration].
 //
 // g must be the grammar after [grammar.ExpandInfixRules]. nodeSources maps
 // every parsed node to its source file, recorded before merging; g itself has

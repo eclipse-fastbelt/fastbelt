@@ -5,7 +5,7 @@
 package artifacts
 
 import (
-	"typefox.dev/fastbelt/pluginapi/tokens"
+	"typefox.dev/fastbelt/cmd/pluginapi/tokens"
 	"typefox.dev/fastbelt/util/collections"
 )
 

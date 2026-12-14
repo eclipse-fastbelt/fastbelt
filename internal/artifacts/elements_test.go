@@ -10,9 +10,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 	core "typefox.dev/fastbelt"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
 	"typefox.dev/fastbelt/internal/generator"
 	"typefox.dev/fastbelt/internal/grammar"
-	"typefox.dev/fastbelt/pluginapi/ast"
 	"typefox.dev/fastbelt/test"
 )
 

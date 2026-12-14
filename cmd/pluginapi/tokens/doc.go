@@ -4,10 +4,10 @@
 
 // Package tokens describes the token types and token modes of a generated
 // Fastbelt lexer, as handed to plugins via
-// [typefox.dev/fastbelt/pluginapi.BuildArtifacts].
+// [typefox.dev/fastbelt/cmd/pluginapi.BuildArtifacts].
 //
 // It is the bottom layer of the plugin API and imports no other artifact
-// package; the AST mirror in [typefox.dev/fastbelt/pluginapi/ast] links down
+// package; the AST mirror in [typefox.dev/fastbelt/cmd/pluginapi/ast] links down
 // to it and shares its [Modifier] and [CommandKind] constants.
 //
 // # Token types
@@ -30,7 +30,7 @@
 // to its target mode, so the modes form a graph that may contain cycles.
 //
 // The entry mode of each language is
-// [typefox.dev/fastbelt/pluginapi.Language.EntryMode].
+// [typefox.dev/fastbelt/cmd/pluginapi.Language.EntryMode].
 //
 // # Read-only, sealed interfaces
 //

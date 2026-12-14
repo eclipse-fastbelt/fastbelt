@@ -33,7 +33,7 @@ type Grammar interface {
 	// modes are members of the modes, see [TokenGroupUsage].
 	TokenGroups() collections.List[TokenGroup]
 	// TokenModes returns the declared token modes. See
-	// [typefox.dev/fastbelt/pluginapi.BuildArtifacts] for the modes the
+	// [typefox.dev/fastbelt/cmd/pluginapi.BuildArtifacts] for the modes the
 	// generated lexer actually runs.
 	TokenModes() collections.List[TokenMode]
 	// Interfaces returns the declared interfaces.

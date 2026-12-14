@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 
 	"typefox.dev/fastbelt/cmd"
-	"typefox.dev/fastbelt/pluginapi"
-	"typefox.dev/fastbelt/pluginapi/tokens"
+	"typefox.dev/fastbelt/cmd/pluginapi"
+	"typefox.dev/fastbelt/cmd/pluginapi/tokens"
 )
 
 // KeywordsPlugin prints the keywords each language's lexer starts with.

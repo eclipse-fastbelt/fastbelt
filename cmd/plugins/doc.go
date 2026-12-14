@@ -4,16 +4,16 @@
 
 // Package plugins is the home of the plugins maintained as part of Fastbelt.
 //
-// Each plugin implements [typefox.dev/fastbelt/pluginapi.Plugin] and is
+// Each plugin implements [typefox.dev/fastbelt/cmd/pluginapi.Plugin] and is
 // configured through its struct fields or constructor before it is registered
 // in [typefox.dev/fastbelt/cmd.BuildContext.Plugins]. Relative output paths
 // in a plugin's configuration are resolved against
-// [typefox.dev/fastbelt/pluginapi.BuildArtifacts.OutputDir].
+// [typefox.dev/fastbelt/cmd/pluginapi.BuildArtifacts.OutputDir].
 //
 // Plugins only depend on the public plugin API
-// ([typefox.dev/fastbelt/pluginapi] and its subpackages), never on the
+// ([typefox.dev/fastbelt/cmd/pluginapi] and its subpackages), never on the
 // generator internals. See the pluginapi package documentation for how to
-// write a plugin, and [typefox.dev/fastbelt/pluginapi/plugintest] for how to
+// write a plugin, and [typefox.dev/fastbelt/cmd/pluginapi/plugintest] for how to
 // test one.
 //
 // There are no plugins yet.

@@ -16,11 +16,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 	core "typefox.dev/fastbelt"
+	"typefox.dev/fastbelt/cmd/pluginapi"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
+	"typefox.dev/fastbelt/cmd/pluginapi/tokens"
+	"typefox.dev/fastbelt/cmd/pluginapi/types"
 	"typefox.dev/fastbelt/internal/grammar"
-	"typefox.dev/fastbelt/pluginapi"
-	"typefox.dev/fastbelt/pluginapi/ast"
-	"typefox.dev/fastbelt/pluginapi/tokens"
-	"typefox.dev/fastbelt/pluginapi/types"
 )
 
 // writeGrammarDir writes the given (name, source) pairs into a fresh temp

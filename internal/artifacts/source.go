@@ -8,7 +8,7 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"typefox.dev/fastbelt/pluginapi/ast"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
 )
 
 // sourceFileImpl implements [ast.SourceFile].

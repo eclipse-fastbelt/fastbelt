@@ -11,7 +11,7 @@
 // [BuildContext.Plugins] registers plugins that run after the generated files
 // have been written and produce additional output from the build artifacts.
 // Plugins are only available through this package, not through the CLI. See
-// [typefox.dev/fastbelt/pluginapi] for details.
+// [typefox.dev/fastbelt/cmd/pluginapi] for details.
 package cmd
 
 import (
@@ -27,11 +27,11 @@ import (
 	"strings"
 
 	core "typefox.dev/fastbelt"
+	"typefox.dev/fastbelt/cmd/pluginapi"
+	"typefox.dev/fastbelt/cmd/pluginapi/ast"
 	"typefox.dev/fastbelt/internal/artifacts"
 	"typefox.dev/fastbelt/internal/generator"
 	"typefox.dev/fastbelt/internal/grammar"
-	"typefox.dev/fastbelt/pluginapi"
-	"typefox.dev/fastbelt/pluginapi/ast"
 	"typefox.dev/fastbelt/textdoc"
 	"typefox.dev/fastbelt/workspace"
 	"typefox.dev/lsp"
