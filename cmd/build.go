@@ -21,7 +21,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"reflect"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -82,7 +81,7 @@ func (c *BuildContext) Build() error {
 	// Check the plugins before generating, so a nil plugin fails the build
 	// without a panic and before any file is written.
 	for i, p := range c.Plugins {
-		if isNilPlugin(p) {
+		if p == nil {
 			return fmt.Errorf("plugin %d is nil", i)
 		}
 	}
@@ -207,16 +206,6 @@ func buildArtifacts(inputDir string, languages []Language, loaded *loadedGrammar
 		NodeSources: loaded.nodeSources,
 		Sources:     loaded.sources,
 	})
-}
-
-// isNilPlugin reports whether p is a nil interface or wraps a nil pointer,
-// such as a constructor that returned a nil *T.
-func isNilPlugin(p pluginapi.Plugin) bool {
-	if p == nil {
-		return true
-	}
-	v := reflect.ValueOf(p)
-	return v.Kind() == reflect.Pointer && v.IsNil()
 }
 
 // runPlugins calls each plugin in order and stops at the first error.

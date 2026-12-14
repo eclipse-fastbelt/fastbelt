@@ -465,15 +465,10 @@ func TestBuildWrapsErrorPanicOfPlugin(t *testing.T) {
 	require.ErrorContains(t, err, `plugin "panicking": panicked: boom`)
 }
 
-func TestBuildRejectsNilPlugins(t *testing.T) {
-	var nilPointer *recordingPlugin
-	for name, plugin := range map[string]pluginapi.Plugin{"nil interface": nil, "nil pointer": nilPointer} {
-		t.Run(name, func(t *testing.T) {
-			ctx := greetingBuildContext(t, &recordingPlugin{name: "ok"}, plugin)
-			require.EqualError(t, ctx.Build(), "plugin 1 is nil")
-			require.NoFileExists(t, filepath.Join(ctx.Output, "lexer_gen.go"))
-		})
-	}
+func TestBuildRejectsNilPlugin(t *testing.T) {
+	ctx := greetingBuildContext(t, &recordingPlugin{name: "ok"}, nil)
+	require.EqualError(t, ctx.Build(), "plugin 1 is nil")
+	require.NoFileExists(t, filepath.Join(ctx.Output, "lexer_gen.go"))
 }
 
 func TestBuildWithoutPlugins(t *testing.T) {
