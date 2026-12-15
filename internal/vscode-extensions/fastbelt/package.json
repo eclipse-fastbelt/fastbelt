@@ -26,7 +26,6 @@
   "engines": {
     "vscode": "^1.91.0"
   },
-  "extensionKind": ["workspace"],
   "capabilities": {
     "virtualWorkspaces": true
   },
@@ -51,7 +50,6 @@
   "vsce": {
     "dependencies": false
   },
-  "main": "./dist/extension.js",
   "browser": "./dist/extension.web.js",
   "scripts": {
     "build": "npm run check-types && node esbuild.js && npm run build-server",

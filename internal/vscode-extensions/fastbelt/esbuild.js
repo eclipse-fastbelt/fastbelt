@@ -46,15 +46,6 @@ const shared = {
 	],
 };
 
-// Desktop (Node.js) extension host: runs the WASM server in a worker thread.
-const nodeConfig = {
-	...shared,
-	entryPoints: ['src/extension.ts'],
-	format: 'cjs',
-	platform: 'node',
-	outfile: 'dist/extension.js',
-};
-
 // Browser (Web Worker) extension host: runs the WASM server in a Web Worker.
 const webConfig = {
 	...shared,
@@ -62,17 +53,6 @@ const webConfig = {
 	format: 'cjs',
 	platform: 'browser',
 	outfile: 'dist/extension.web.js',
-};
-
-// The workers host the WASM server. Go's WASM runtime is inlined via the
-// banner so each worker bundle is self-contained.
-const nodeWorkerConfig = {
-	...shared,
-	entryPoints: ['src/server.worker.node.ts'],
-	format: 'cjs',
-	platform: 'node',
-	outfile: 'dist/server.worker.node.js',
-	banner: { js: wasmExecSource },
 };
 
 // Loaded as a classic worker via `new Worker(...)`.
@@ -87,7 +67,7 @@ const webWorkerConfig = {
 
 async function main() {
 	const ctxs = await Promise.all(
-		[nodeConfig, webConfig, nodeWorkerConfig, webWorkerConfig].map((config) => esbuild.context(config))
+		[webConfig, webWorkerConfig].map((config) => esbuild.context(config))
 	);
 	if (watch) {
 		await Promise.all(ctxs.map((ctx) => ctx.watch()));

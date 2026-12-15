@@ -12,7 +12,6 @@ export const clientName = 'Fastbelt';
 
 // The bundled files of the language server.
 export const wasmFile = 'server.wasm';
-export const nodeWorkerFile = 'server.worker.node.js';
 export const webWorkerFile = 'server.worker.web.js';
 
 export function createClientOptions(): LanguageClientOptions {
