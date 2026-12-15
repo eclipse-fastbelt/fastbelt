@@ -99,6 +99,11 @@ func NewClientFileSystem(sc *service.Container) workspace.FileSystem {
 	return &ClientFileSystem{sc: sc}
 }
 
+func (s *ClientFileSystem) RegisterProvider(scheme string, provider workspace.FileSystemProvider) (unregister func()) {
+	// noop
+	return func() {}
+}
+
 // Exists checks if the client has a file system entry for the given URI.
 func (s *ClientFileSystem) Exists(ctx context.Context, uri core.URI) bool {
 	_, err := s.Stat(ctx, uri)

@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"path"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,7 +30,7 @@ func (f binderFunc) Bind(ctx context.Context, conn *jsonrpc2.Connection) (jsonrp
 // would, backed by an in-memory file system. Entries listed in symlinks are
 // reported as symbolic links.
 type fileSystemClient struct {
-	fs       *workspace.VirtualFileSystem
+	fs       workspace.FileSystem
 	symlinks map[string]bool
 }
 
@@ -70,7 +71,7 @@ func (c *fileSystemClient) Handle(ctx context.Context, req *jsonrpc2.Request) (a
 		}
 		result := FileSystemReadDirectoryResult{Entries: []FileSystemDirectoryEntry{}}
 		for _, entry := range entries {
-			name := entry.URI.Path()[len(uri.Path())+1:]
+			name := path.Base(entry.URI.Path())
 			result.Entries = append(result.Entries, FileSystemDirectoryEntry{Name: name, Type: c.fileType(entry)})
 		}
 		return result, nil
@@ -113,14 +114,16 @@ func connectFileSystemClient(t *testing.T, client *fileSystemClient) workspace.F
 }
 
 func TestClientFileSystem(t *testing.T) {
-	vfs := workspace.NewVirtualFileSystem()
+	vfs := workspace.NewVirtualFileSystemProvider()
 	file := core.ParseURI("file:///ws/my grammar.fb")
 	binary := core.ParseURI("file:///ws/sub/data.bin")
 	link := core.ParseURI("file:///ws/link")
 	require.NoError(t, vfs.WriteFile(file, []byte("grammar Ünicode;")))
 	require.NoError(t, vfs.WriteFile(binary, []byte{0, 0xff, 0xfe, '\n'}))
 	require.NoError(t, vfs.Mkdir(link))
-	fs := connectFileSystemClient(t, &fileSystemClient{fs: vfs, symlinks: map[string]bool{link.String(): true}})
+	files := workspace.NewDefaultFileSystem()
+	files.RegisterProvider("file", vfs)
+	fs := connectFileSystemClient(t, &fileSystemClient{fs: files, symlinks: map[string]bool{link.String(): true}})
 	ctx := context.Background()
 	root := core.ParseURI("file:///ws")
 
@@ -166,10 +169,12 @@ func withoutURI(entry workspace.DirEntry) workspace.DirEntry {
 
 // The initializer must be able to load a workspace folder through the client.
 func TestClientFileSystemWalk(t *testing.T) {
-	vfs := workspace.NewVirtualFileSystem()
+	vfs := workspace.NewVirtualFileSystemProvider()
 	require.NoError(t, vfs.WriteFile(core.ParseURI("vscode-vfs://github/ws/a.fb"), []byte("a")))
 	require.NoError(t, vfs.WriteFile(core.ParseURI("vscode-vfs://github/ws/sub/b.fb"), []byte("b")))
-	fs := connectFileSystemClient(t, &fileSystemClient{fs: vfs})
+	files := workspace.NewDefaultFileSystem()
+	files.RegisterProvider("vscode-vfs", vfs)
+	fs := connectFileSystemClient(t, &fileSystemClient{fs: files})
 
 	var visited []string
 	err := workspace.WalkFileSystem(context.Background(), fs, core.ParseURI("vscode-vfs://github/ws"), func(entry workspace.DirEntry) error {

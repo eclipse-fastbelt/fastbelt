@@ -34,7 +34,7 @@ func createLoaderServices(fs workspace.FileSystem) *service.Container {
 }
 
 func TestOpenDirectoryLoaderLoadsSiblingsOfOpenedDocument(t *testing.T) {
-	fs := workspace.NewVirtualFileSystem()
+	vfs := workspace.NewVirtualFileSystemProvider()
 	opened := core.ParseURI("file:///grammar/a.fb")
 	sibling := core.ParseURI("file:///grammar/b.fb")
 	late := core.ParseURI("file:///grammar/late.fb")
@@ -42,9 +42,10 @@ func TestOpenDirectoryLoaderLoadsSiblingsOfOpenedDocument(t *testing.T) {
 	nested := core.ParseURI("file:///grammar/sub/d.fb")
 	outside := core.ParseURI("file:///elsewhere/e.fb")
 	for _, uri := range []core.URI{opened, sibling, other, nested, outside} {
-		require.NoError(t, fs.WriteFile(uri, []byte("grammar OnDisk;")))
+		require.NoError(t, vfs.WriteFile(uri, []byte("grammar OnDisk;")))
 	}
-
+	fs := workspace.NewDefaultFileSystem()
+	fs.RegisterProvider("file", vfs)
 	sc := createLoaderServices(fs)
 	languageServer := sc.MustGet[lsp.Server]()
 	ctx := context.Background()
@@ -76,7 +77,7 @@ func TestOpenDirectoryLoaderLoadsSiblingsOfOpenedDocument(t *testing.T) {
 	assert.Equal(t, "grammar InEditor;", documents.Get(opened).TextDoc.Text(nil))
 
 	// A directory is read only once.
-	require.NoError(t, fs.WriteFile(late, []byte("grammar OnDisk;")))
+	require.NoError(t, vfs.WriteFile(late, []byte("grammar OnDisk;")))
 	open(sibling)
 	assert.False(t, documents.Has(late))
 
@@ -87,14 +88,16 @@ func TestOpenDirectoryLoaderLoadsSiblingsOfOpenedDocument(t *testing.T) {
 }
 
 func TestOpenDirectoryLoaderRetriesFailedDirectory(t *testing.T) {
-	fs := workspace.NewVirtualFileSystem()
+	vfs := workspace.NewVirtualFileSystemProvider()
+	fs := workspace.NewDefaultFileSystem()
+	fs.RegisterProvider("file", vfs)
 	sc := createLoaderServices(fs)
 	loader := NewOpenDirectoryLoader(sc)
 	file := core.ParseURI("file:///grammar/a.fb")
 	ctx := context.Background()
 	// The directory does not exist yet.
 	loader.Load(ctx, file)
-	require.NoError(t, fs.WriteFile(file, []byte("grammar Test;")))
+	require.NoError(t, vfs.WriteFile(file, []byte("grammar Test;")))
 	loader.Load(ctx, file)
 	assert.True(t, sc.MustGet[workspace.DocumentManager]().Has(file))
 }
@@ -103,12 +106,15 @@ func TestOpenDirectoryLoaderRetriesFailedDirectory(t *testing.T) {
 // when its file is gone, e.g. a deleted copy of a grammar file.
 func TestOpenDirectoryLoaderRevertsClosedDocuments(t *testing.T) {
 	const text = "grammar Test;\ninterface Foo { Name string }\nFoo: Name=ID;\ntoken ID: /[a-z]+/;\n"
-	fs := workspace.NewVirtualFileSystem()
+	vfs := workspace.NewVirtualFileSystemProvider()
 	existing := core.ParseURI("file:///ws/a.fb")
 	copied := core.ParseURI("file:///ws/copy.fb")
 	untitled := core.ParseURI("untitled:Untitled-1")
-	require.NoError(t, fs.WriteFile(existing, []byte(text)))
-	require.NoError(t, fs.WriteFile(copied, []byte(text)))
+	fs := workspace.NewDefaultFileSystem()
+	fs.RegisterProvider("file", vfs)
+	fs.RegisterProvider("untitled", vfs)
+	require.NoError(t, vfs.WriteFile(existing, []byte(text)))
+	require.NoError(t, vfs.WriteFile(copied, []byte(text)))
 
 	sc := createLoaderServices(fs)
 	languageServer := sc.MustGet[lsp.Server]()
@@ -147,7 +153,7 @@ func TestOpenDirectoryLoaderRevertsClosedDocuments(t *testing.T) {
 	eventually(func() bool { return duplicates() > 0 }, "the copy does not clash with the existing file")
 
 	// The copy is deleted, which closes its editor.
-	require.NoError(t, fs.Delete(copied))
+	require.NoError(t, vfs.Delete(copied))
 	closeDocument(copied)
 	eventually(func() bool { return !documents.Has(copied) && duplicates() == 0 }, "the deleted copy is still part of the grammar")
 	assert.Nil(t, sc.MustGet[textdoc.Store]().Get(copied.DocumentURI()))
