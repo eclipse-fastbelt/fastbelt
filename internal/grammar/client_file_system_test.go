@@ -7,6 +7,7 @@ package grammar
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path"
 	"testing"
@@ -46,6 +47,15 @@ func (c *fileSystemClient) fileType(entry workspace.DirEntry) FileType {
 }
 
 func (c *fileSystemClient) Handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
+	result, err := c.handle(ctx, req)
+	if errors.Is(err, os.ErrNotExist) {
+		// A missing entry is answered with null.
+		return json.RawMessage("null"), nil
+	}
+	return result, err
+}
+
+func (c *fileSystemClient) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 	var params FileSystemParams
 	if err := json.Unmarshal(req.Params, &params); err != nil {
 		return nil, err
@@ -137,8 +147,9 @@ func TestClientFileSystem(t *testing.T) {
 
 	assert.True(t, fs.Exists(ctx, file))
 	assert.False(t, fs.Exists(ctx, core.ParseURI("file:///ws/missing.fb")))
+	// DidClose relies on this to remove a closed document without a file.
 	_, err = fs.ReadFile(ctx, core.ParseURI("file:///ws/missing.fb"))
-	require.Error(t, err)
+	require.ErrorIs(t, err, os.ErrNotExist)
 
 	content, err := fs.ReadFile(ctx, file)
 	require.NoError(t, err)
@@ -187,6 +198,5 @@ func TestClientFileSystemWalk(t *testing.T) {
 	assert.Equal(t, []string{"vscode-vfs://github/ws/a.fb", "vscode-vfs://github/ws/sub/b.fb"}, visited)
 
 	err = workspace.WalkFileSystem(context.Background(), fs, core.ParseURI("vscode-vfs://github/missing"), func(workspace.DirEntry) error { return nil })
-	require.Error(t, err)
-	assert.NotErrorIs(t, err, os.ErrNotExist, "errors of the client are opaque")
+	assert.ErrorIs(t, err, os.ErrNotExist)
 }

@@ -6,8 +6,11 @@ package grammar
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
+	"time"
 
 	core "typefox.dev/fastbelt"
 	"typefox.dev/fastbelt/server"
@@ -21,7 +24,8 @@ import (
 
 // The JSON-RPC methods of the requests a [ClientFileSystem] sends to the
 // client. They are not part of the LSP specification, so the client has to
-// register a handler for each of them.
+// register a handler for each of them. A handler answers with null if the
+// entry does not exist, which is reported as [fs.ErrNotExist].
 const (
 	// FileSystemStatMethod takes [FileSystemParams] and returns a [FileSystemStatResult].
 	FileSystemStatMethod = "fastbelt/fs/stat"
@@ -30,6 +34,9 @@ const (
 	// FileSystemReadDirectoryMethod takes [FileSystemParams] and returns a [FileSystemReadDirectoryResult].
 	FileSystemReadDirectoryMethod = "fastbelt/fs/readDirectory"
 )
+
+// fileSystemTimeout is the time the client has to answer a file system request.
+const fileSystemTimeout = 30 * time.Second
 
 // FileType describes a file system entry of the client. It is a bit set with
 // the values of the FileType enumeration of the VS Code API: a symbolic link
@@ -54,7 +61,6 @@ type FileSystemParams struct {
 }
 
 // FileSystemStatResult is the result of a [FileSystemStatMethod] request.
-// The client answers with an error if the entry does not exist.
 type FileSystemStatResult struct {
 	Type FileType `json:"type"`
 }
@@ -99,8 +105,9 @@ func NewClientFileSystem(sc *service.Container) workspace.FileSystem {
 	return &ClientFileSystem{sc: sc}
 }
 
+// RegisterProvider does nothing: the client serves all schemes, so the given
+// provider is never asked.
 func (s *ClientFileSystem) RegisterProvider(scheme string, provider workspace.FileSystemProvider) (unregister func()) {
-	// noop
 	return func() {}
 }
 
@@ -150,10 +157,17 @@ func (s *ClientFileSystem) call(ctx context.Context, method string, uri core.URI
 		return errors.New("client file system: no connection to the client")
 	}
 	params := FileSystemParams{URI: uri.String()}
-	if err := connection.Value.Call(ctx, method, params).Await(ctx, result); err != nil {
+	// The callers hold the workspace lock, which a client that never answers must not block forever.
+	ctx, cancel := context.WithTimeout(ctx, fileSystemTimeout)
+	defer cancel()
+	var raw json.RawMessage
+	if err := connection.Value.Call(ctx, method, params).Await(ctx, &raw); err != nil {
 		return fmt.Errorf("%s %s: %w", method, uri.StringUnencoded(), err)
 	}
-	return nil
+	if len(raw) == 0 || string(raw) == "null" {
+		return fmt.Errorf("%s %s: %w", method, uri.StringUnencoded(), fs.ErrNotExist)
+	}
+	return json.Unmarshal(raw, result)
 }
 
 func clientDirEntry(uri core.URI, fileType FileType) workspace.DirEntry {

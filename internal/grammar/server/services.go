@@ -8,6 +8,7 @@ import (
 	"typefox.dev/fastbelt/internal/grammar"
 	"typefox.dev/fastbelt/server"
 	"typefox.dev/fastbelt/util/service"
+	"typefox.dev/fastbelt/workspace"
 )
 
 // CreateServices creates a service container for the grammar language to be
@@ -18,9 +19,11 @@ func CreateServices(setup func(sc *service.Container)) *service.Container {
 	grammar.SetupServices(sc)
 	grammar.SetupGeneratedServerServices(sc)
 	sc.Put(grammar.NewHoverProvider(sc))
-	// All .fb files of a folder form one grammar, so the folder of an opened
-	// file is loaded even if it is not part of a workspace folder.
+	// All .fb files of a folder form one grammar and no other folder is
+	// visible to it. Loading the folder of every opened file is enough, so the
+	// workspace folders are not scanned.
 	sc.Put(grammar.NewOpenDirectoryLoader(sc))
+	sc.Put(workspace.NewNoopInitializer())
 	server.SetupDefaultServices(sc)
 	setup(sc)
 	sc.Seal()

@@ -4,7 +4,7 @@
 
 // Builds the Fastbelt grammar language server as a WebAssembly module. The
 // same module runs on every platform, so the extension ships no native binary.
-// Go's `wasm_exec.js` runtime is inlined into the worker bundles by esbuild, so
+// Go's `wasm_exec.js` runtime is inlined into the worker bundle by esbuild, so
 // it is not copied here.
 
 const { execFileSync } = require('node:child_process');

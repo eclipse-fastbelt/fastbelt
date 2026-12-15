@@ -55,6 +55,9 @@ async function loadWasm(uri: vscode.Uri): Promise<Uint8Array> {
         return await vscode.workspace.fs.readFile(uri);
     } catch {
         const response = await fetch(uri.toString(true));
+        if (!response.ok) {
+            throw new Error(`Failed to load ${uri.toString(true)}: ${response.status} ${response.statusText}`);
+        }
         return new Uint8Array(await response.arrayBuffer());
     }
 }

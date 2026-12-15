@@ -7,7 +7,7 @@ const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
 // Go's WASM runtime support script (an IIFE that defines `globalThis.Go`). It is
-// inlined into the worker bundles so the workers are self-contained and do not
+// inlined into the worker bundle so the worker is self-contained and does not
 // rely on `importScripts` with a relative URL, which fails when the browser
 // extension host loads the worker from a blob URL.
 const goroot = execFileSync('go', ['env', 'GOROOT']).toString().trim();
@@ -58,10 +58,10 @@ const webConfig = {
 // Loaded as a classic worker via `new Worker(...)`.
 const webWorkerConfig = {
 	...shared,
-	entryPoints: ['src/server.worker.web.ts'],
+	entryPoints: ['src/server.worker.ts'],
 	format: 'iife',
 	platform: 'browser',
-	outfile: 'dist/server.worker.web.js',
+	outfile: 'dist/server.worker.js',
 	banner: { js: wasmExecSource },
 };
 

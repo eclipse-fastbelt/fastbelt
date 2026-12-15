@@ -3,7 +3,10 @@
 .gitignore
 node_modules/**
 src/**
-dist/*.map
+dist/**
+!dist/extension.web.js
+!dist/server.worker.js
+!dist/server.wasm
 *.vsix
 esbuild.js
 build-wasm.js

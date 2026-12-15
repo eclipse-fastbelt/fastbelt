@@ -21,19 +21,14 @@ import (
 )
 
 // OpenDirectoryLoader loads the directory of every grammar file the client
-// opens. All .fb files of a folder form one grammar, so the files next to an
-// opened file are needed even if the folder is not part of a workspace
-// folder. Subdirectories are not loaded.
+// opens. All .fb files of a folder form one grammar and other folders are not
+// visible to it, so the files next to an opened file are all it needs. The
+// grammar language server loads nothing else: it does not scan the workspace
+// folders. Subdirectories are not loaded.
 //
 // Files are read through the registered [workspace.FileSystem]. Each
 // directory is read once; later changes to files that are not open in the
 // editor are not picked up.
-//
-// The loader also handles the opposite direction: when a document is closed,
-// it is compared with the file system again. A document without a file, such
-// as a deleted file or an untitled document, is removed from the workspace,
-// and unsaved changes are replaced by the content of the file. Otherwise a
-// closed document would keep contributing to the grammar of its folder.
 type OpenDirectoryLoader struct {
 	sc *service.Container
 	// mu guards loaded.
@@ -52,7 +47,7 @@ func NewOpenDirectoryLoader(sc *service.Container) *OpenDirectoryLoader {
 }
 
 // OnServerInitialize implements [server.InitializeParticipant] by subscribing
-// to opened and closed documents.
+// to opened documents.
 func (l *OpenDirectoryLoader) OnServerInitialize(_ *lsp.ParamInitialize) {
 	synchronizer, err := l.sc.Get[server.DocumentSynchronizer]()
 	if err != nil {
@@ -63,48 +58,6 @@ func (l *OpenDirectoryLoader) OnServerInitialize(_ *lsp.ParamInitialize) {
 		// Its context is cancelled by the next write, but nothing would load
 		// the directory later, so the load must not be skipped.
 		l.Load(context.WithoutCancel(ctx), core.ParseURI(string(event.Document.URI())))
-	})
-	synchronizer.OnDidClose(func(_ context.Context, event *server.TextDocumentChangeEvent) {
-		// The handler runs in the write that removes the overlay. Reverting the
-		// document is a write of its own, which can only be queued from here.
-		go l.Revert(core.ParseURI(string(event.Document.URI())))
-	})
-}
-
-// Revert brings the closed document with the given URI back in line with the
-// file system and rebuilds the workspace: the document is removed if its file
-// does not exist, and it takes over the content of the file if that differs.
-// A document that is open in the editor is left alone. Revert returns once
-// the change is applied; the rebuild continues in the background.
-func (l *OpenDirectoryLoader) Revert(uri core.URI) {
-	workspace.UpdateInLock(context.Background(), l.sc, func(ctx context.Context) ([]textdoc.Handle, []core.URI, func()) {
-		// Like loading, reverting must not be skipped when a newer write arrives.
-		ctx = context.WithoutCancel(ctx)
-		textStore := l.sc.MustGet[textdoc.Store]()
-		doc := l.sc.MustGet[workspace.DocumentManager]().Get(uri)
-		if doc == nil || textStore.GetOverlay(uri.DocumentURI()) != nil {
-			// Not part of the workspace, or opened again in the meantime.
-			return nil, nil, nil
-		}
-		fs, err := l.sc.Get[workspace.FileSystem]()
-		if err != nil {
-			return nil, nil, nil
-		}
-		if entry, err := fs.Stat(ctx, uri); err != nil || entry.IsDir {
-			textStore.RemoveFile(uri.DocumentURI())
-			return nil, []core.URI{uri}, nil
-		}
-		content, err := fs.ReadFile(ctx, uri)
-		if err != nil {
-			log.Printf("failed to read file %s: %v", uri.String(), err)
-			return nil, nil, nil
-		}
-		if string(content) == doc.TextDoc.Text(nil) {
-			return nil, nil, nil
-		}
-		file := textdoc.NewFile(uri.DocumentURI(), doc.TextDoc.LanguageID(), 0, string(content))
-		textStore.AddFile(file)
-		return []textdoc.Handle{file}, nil, nil
 	})
 }
 

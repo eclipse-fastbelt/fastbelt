@@ -7,7 +7,6 @@ package grammar
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -100,81 +99,4 @@ func TestOpenDirectoryLoaderRetriesFailedDirectory(t *testing.T) {
 	require.NoError(t, vfs.WriteFile(file, []byte("grammar Test;")))
 	loader.Load(ctx, file)
 	assert.True(t, sc.MustGet[workspace.DocumentManager]().Has(file))
-}
-
-// A closed document must not keep contributing to the grammar of its folder
-// when its file is gone, e.g. a deleted copy of a grammar file.
-func TestOpenDirectoryLoaderRevertsClosedDocuments(t *testing.T) {
-	const text = "grammar Test;\ninterface Foo { Name string }\nFoo: Name=ID;\ntoken ID: /[a-z]+/;\n"
-	vfs := workspace.NewVirtualFileSystemProvider()
-	existing := core.ParseURI("file:///ws/a.fb")
-	copied := core.ParseURI("file:///ws/copy.fb")
-	untitled := core.ParseURI("untitled:Untitled-1")
-	fs := workspace.NewDefaultFileSystem()
-	fs.RegisterProvider("file", vfs)
-	fs.RegisterProvider("untitled", vfs)
-	require.NoError(t, vfs.WriteFile(existing, []byte(text)))
-	require.NoError(t, vfs.WriteFile(copied, []byte(text)))
-
-	sc := createLoaderServices(fs)
-	languageServer := sc.MustGet[lsp.Server]()
-	ctx := context.Background()
-	_, err := languageServer.Initialize(ctx, &lsp.ParamInitialize{})
-	require.NoError(t, err)
-
-	lock := sc.MustGet[workspace.Lock]()
-	documents := sc.MustGet[workspace.DocumentManager]()
-	open := func(uri core.URI, content string) {
-		t.Helper()
-		require.NoError(t, languageServer.DidOpen(ctx, &lsp.DidOpenTextDocumentParams{
-			TextDocument: lsp.TextDocumentItem{URI: uri.DocumentURI(), LanguageID: "fastbelt", Version: 1, Text: content},
-		}))
-	}
-	closeDocument := func(uri core.URI) {
-		t.Helper()
-		require.NoError(t, languageServer.DidClose(ctx, &lsp.DidCloseTextDocumentParams{
-			TextDocument: lsp.TextDocumentIdentifier{URI: uri.DocumentURI()},
-		}))
-	}
-	// eventually waits until check holds for the built workspace. Reverting a
-	// closed document is queued in the background.
-	eventually := func(check func() bool, message string) {
-		t.Helper()
-		require.Eventually(t, func() bool {
-			result := false
-			require.NoError(t, lock.Read(ctx, func(context.Context) { result = check() }))
-			return result
-		}, 10*time.Second, 5*time.Millisecond, message)
-	}
-	duplicates := func() int { return len(documents.Get(existing).Diagnostics) }
-
-	open(existing, text)
-	open(copied, text)
-	eventually(func() bool { return duplicates() > 0 }, "the copy does not clash with the existing file")
-
-	// The copy is deleted, which closes its editor.
-	require.NoError(t, vfs.Delete(copied))
-	closeDocument(copied)
-	eventually(func() bool { return !documents.Has(copied) && duplicates() == 0 }, "the deleted copy is still part of the grammar")
-	assert.Nil(t, sc.MustGet[textdoc.Store]().Get(copied.DocumentURI()))
-
-	// An untitled document has no file to go back to.
-	open(untitled, text)
-	eventually(func() bool { return documents.Has(untitled) }, "the untitled document was not added")
-	closeDocument(untitled)
-	eventually(func() bool { return !documents.Has(untitled) }, "the closed untitled document is still in the workspace")
-
-	// Unsaved changes are dropped in favor of the file.
-	closeDocument(existing)
-	open(existing, "grammar Unsaved;")
-	eventually(func() bool { return documents.Get(existing).TextDoc.Text(nil) == "grammar Unsaved;" }, "the edit was not applied")
-	closeDocument(existing)
-	eventually(func() bool { return documents.Get(existing).TextDoc.Text(nil) == text }, "the unsaved changes were kept")
-
-	// A document that is opened again right away is left alone.
-	open(existing, "grammar Reopened;")
-	closeDocument(existing)
-	open(existing, "grammar Reopened;")
-	sc.MustGet[*OpenDirectoryLoader]().Revert(existing)
-	eventually(func() bool { return documents.Get(existing).TextDoc.Text(nil) == "grammar Reopened;" }, "the open document was reverted")
 }
