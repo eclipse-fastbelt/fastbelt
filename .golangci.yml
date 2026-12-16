@@ -17,3 +17,11 @@ linters:
     - unused
     - misspell
     - whitespace
+  exclusions:
+    rules:
+      # The marker methods of the seal types are used by the implementations in
+      # internal/artifacts, which embed the seals; unused checks each package on
+      # its own and does not see that.
+      - path: pluginapi/(.+/)?seals\.go
+        linters:
+          - unused
