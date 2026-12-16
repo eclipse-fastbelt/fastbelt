@@ -21,8 +21,9 @@ func CreateServices(setup func(sc *service.Container)) *service.Container {
 	sc.Put(grammar.NewHoverProvider(sc))
 	// All .fb files of a folder form one grammar and no other folder is
 	// visible to it. Loading the folder of every opened file is enough, so the
-	// workspace folders are not scanned.
-	sc.Put(grammar.NewOpenDirectoryLoader(sc))
+	// workspace folders are not scanned. The loader will prevent loading files
+	// from directories that don't have other files open (on disk change)
+	sc.Override[workspace.IncludeFilter](grammar.NewOpenDirectoryLoader(sc))
 	sc.Override(workspace.NewNoopInitializer())
 	server.SetupDefaultServices(sc)
 	setup(sc)

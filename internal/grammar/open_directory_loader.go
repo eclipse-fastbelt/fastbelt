@@ -27,23 +27,60 @@ import (
 // folders. Subdirectories are not loaded.
 //
 // Files are read through the registered [workspace.FileSystem]. Each
-// directory is read once; later changes to files that are not open in the
-// editor are not picked up.
+// directory is read once. The loader is also the [workspace.IncludeFilter]
+// and only includes the files of loaded directories, so that the
+// [server.FileEventHandler] keeps exactly those up to date.
 type OpenDirectoryLoader struct {
 	sc *service.Container
 	// mu guards loaded.
 	mu sync.Mutex
-	// loaded holds the unencoded URIs of the directories that were read.
+	// loaded holds the unencoded URIs of the directories that were read. A
+	// deleted directory stays in it, so that it is loaded again when it is back.
 	loaded collections.Set[string]
 }
 
 var _ server.InitializeParticipant = (*OpenDirectoryLoader)(nil)
+var _ workspace.IncludeFilter = (*OpenDirectoryLoader)(nil)
 
-// NewOpenDirectoryLoader creates a new [OpenDirectoryLoader]. Once it is
-// registered in the service container, it hooks into the
-// [server.DocumentSynchronizer] during server initialization.
+// NewOpenDirectoryLoader creates a new [OpenDirectoryLoader]. It must be
+// registered in the service container as the [workspace.IncludeFilter]; it
+// then hooks into the [server.DocumentSynchronizer] during server
+// initialization.
 func NewOpenDirectoryLoader(sc *service.Container) *OpenDirectoryLoader {
 	return &OpenDirectoryLoader{sc: sc, loaded: collections.Set[string]{}}
+}
+
+// language returns the language ID of the file at uri, if it is a grammar file.
+func (l *OpenDirectoryLoader) language(uri core.URI) (string, bool) {
+	selector, err := l.sc.Get[core.LanguageSelector]()
+	if err != nil {
+		return "", false
+	}
+	index, languageID := selector.Select(uri)
+	return languageID, index >= 0
+}
+
+// Include implements [workspace.IncludeFilter]. It includes the grammar files
+// of loaded directories, and the directories that lead to them.
+func (l *OpenDirectoryLoader) Include(entry workspace.DirEntry) (bool, string) {
+	if !entry.IsDir {
+		languageID, ok := l.language(entry.URI)
+		if !ok {
+			return false, ""
+		}
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		return l.loaded.Has(entry.URI.WithPath(path.Dir(entry.URI.Path())).StringUnencoded()), languageID
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	key := strings.TrimSuffix(entry.URI.StringUnencoded(), "/")
+	for dir := range l.loaded {
+		if dir == key || strings.HasPrefix(dir, key+"/") {
+			return true, ""
+		}
+	}
+	return false, ""
 }
 
 // OnServerInitialize implements [server.InitializeParticipant] by subscribing
@@ -85,15 +122,11 @@ func (l *OpenDirectoryLoader) Load(ctx context.Context, document core.URI) {
 	l.loaded.Add(key)
 }
 
-// loadDirectory adds the files directly inside dir that the
-// [workspace.IncludeFilter] accepts to the workspace. Files that are already
-// loaded are left unchanged, and a file that cannot be read is skipped.
+// loadDirectory adds the grammar files directly inside dir to the workspace.
+// Files that are already loaded are left unchanged, and a file that cannot be
+// read is skipped.
 func (l *OpenDirectoryLoader) loadDirectory(ctx context.Context, dir core.URI) error {
 	fs, err := l.sc.Get[workspace.FileSystem]()
-	if err != nil {
-		return err
-	}
-	filter, err := l.sc.Get[workspace.IncludeFilter]()
 	if err != nil {
 		return err
 	}
@@ -107,8 +140,8 @@ func (l *OpenDirectoryLoader) loadDirectory(ctx context.Context, dir core.URI) e
 		if entry.IsDir || docs.Has(entry.URI) {
 			continue
 		}
-		included, languageID := filter.Include(entry)
-		if !included {
+		languageID, ok := l.language(entry.URI)
+		if !ok {
 			continue
 		}
 		content, err := fs.ReadFile(ctx, entry.URI)

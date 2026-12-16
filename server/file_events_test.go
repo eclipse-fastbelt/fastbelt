@@ -225,6 +225,29 @@ func TestFileEvents_CreatedFolder(t *testing.T) {
 	expectURIs(t, "deleted", deleted)
 }
 
+// A folder whose name matches a language is still loaded as a folder.
+func TestFileEvents_CreatedFolderNamedLikeFile(t *testing.T) {
+	f := newFileEventFixture(t)
+	f.write("file:///ws/dir.txt/a.txt", "content")
+
+	changed, _, _ := f.watched(lsp.Created, "file:///ws/dir.txt")
+
+	expectURIs(t, "changed", changed, "file:///ws/dir.txt/a.txt")
+}
+
+// A workspace folder inside an excluded folder of another one loads its files.
+func TestFileEvents_NestedWorkspaceFolder(t *testing.T) {
+	f := newFileEventFixture(t)
+	folders := f.sc.MustGet[*WorkspaceFolders]()
+	folders.Value = append(folders.Value, lsp.WorkspaceFolder{URI: "file:///ws/.hidden/sub", Name: "sub"})
+	f.write("file:///ws/.hidden/sub/a.txt", "content")
+	f.write("file:///ws/.hidden/b.txt", "content")
+
+	changed, _, _ := f.watched(lsp.Created, "file:///ws/.hidden/sub/a.txt", "file:///ws/.hidden/b.txt")
+
+	expectURIs(t, "changed", changed, "file:///ws/.hidden/sub/a.txt")
+}
+
 func TestFileEvents_RenamedFile(t *testing.T) {
 	f := newFileEventFixture(t)
 	f.load("file:///ws/old.txt", "content")

@@ -254,6 +254,11 @@ func (r *fileSync) relevant(ctx context.Context, events []fileEvent) bool {
 	}
 	for _, event := range events {
 		if event.kind == lsp.Deleted {
+			// A file loaded by the previous write is only managed once that
+			// write's update ran, which the lock-free check above may precede.
+			if r.store.GetFile(event.uri.DocumentURI()) != nil {
+				return true
+			}
 			continue
 		}
 		if included, _ := r.includedFile(event.uri); included || r.includedDir(ctx, event) {
@@ -276,9 +281,8 @@ func (r *fileSync) apply(ctx context.Context, events []fileEvent) {
 		if event.kind == lsp.Deleted {
 			continue
 		}
-		if included, languageID := r.includedFile(event.uri); included {
-			r.load(ctx, event.uri, languageID)
-		} else if r.includedDir(ctx, event) {
+		// Folders first: a folder may have a name that matches a language.
+		if r.includedDir(ctx, event) {
 			// A folder that was created with content, or moved into the
 			// workspace: the client does not report the files in it.
 			err := workspace.WalkIncluded(ctx, r.fileSystem, r.filter, event.uri, func(uri core.URI, languageID string) {
@@ -287,6 +291,8 @@ func (r *fileSync) apply(ctx context.Context, events []fileEvent) {
 			if err != nil {
 				log.Printf("failed to load created folder %s: %v", event.uri.StringUnencoded(), err)
 			}
+		} else if included, languageID := r.includedFile(event.uri); included {
+			r.load(ctx, event.uri, languageID)
 		}
 	}
 }
@@ -396,7 +402,7 @@ func (r *fileSync) includedDir(ctx context.Context, event fileEvent) bool {
 }
 
 // parentsIncluded reports whether the filter includes all folders between
-// uri and the workspace folder that contains it. The initial load of the
+// uri and a workspace folder that contains it. The initial load of the
 // workspace does not descend into excluded folders, such as hidden ones, and
 // events for their content must not load it either.
 func (r *fileSync) parentsIncluded(uri core.URI) bool {
@@ -404,6 +410,7 @@ func (r *fileSync) parentsIncluded(uri core.URI) bool {
 	if err != nil {
 		return true
 	}
+	contained := false
 	for _, folder := range folders.Value {
 		root := core.ParseURI(folder.URI)
 		if root.Scheme() != uri.Scheme() || root.Authority() != uri.Authority() {
@@ -413,11 +420,15 @@ func (r *fileSync) parentsIncluded(uri core.URI) bool {
 		if !strings.HasPrefix(uri.Path(), rootPath+"/") {
 			continue
 		}
-		for p := path.Dir(uri.Path()); len(p) > len(rootPath) && p != "/"; p = path.Dir(p) {
-			if included, _ := r.filter.Include(workspace.DirEntry{IsDir: true, URI: uri.WithPath(p)}); !included {
-				return false
-			}
+		contained = true
+		included := true
+		for p := path.Dir(uri.Path()); included && len(p) > len(rootPath) && p != "/"; p = path.Dir(p) {
+			included, _ = r.filter.Include(workspace.DirEntry{IsDir: true, URI: uri.WithPath(p)})
+		}
+		if included {
+			// Workspace folders may be nested: one that loads uri is enough.
+			return true
 		}
 	}
-	return true
+	return !contained
 }

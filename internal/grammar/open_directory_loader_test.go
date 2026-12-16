@@ -24,7 +24,7 @@ func createLoaderServices(fs workspace.FileSystem) *service.Container {
 	sc := service.NewContainer()
 	sc.Put(fs)
 	SetupServices(sc)
-	sc.Put(NewOpenDirectoryLoader(sc))
+	sc.Override[workspace.IncludeFilter](NewOpenDirectoryLoader(sc))
 	// There is no client connection to publish diagnostics to.
 	sc.Put(server.NewNoopDiagnosticsPublisher())
 	server.SetupDefaultServices(sc)
@@ -80,10 +80,37 @@ func TestOpenDirectoryLoaderLoadsSiblingsOfOpenedDocument(t *testing.T) {
 	open(sibling)
 	assert.False(t, documents.Has(late))
 
+	// File events only load files of loaded directories.
+	watched := func(kind lsp.FileChangeType, uris ...core.URI) {
+		t.Helper()
+		params := &lsp.DidChangeWatchedFilesParams{}
+		for _, uri := range uris {
+			params.Changes = append(params.Changes, lsp.FileEvent{URI: uri.DocumentURI(), Type: kind})
+		}
+		require.NoError(t, languageServer.DidChangeWatchedFiles(ctx, params))
+		require.NoError(t, lock.Read(ctx, func(context.Context) {}))
+	}
+	watched(lsp.Created, late, outside, nested)
+	assert.True(t, documents.Has(late), "created file of a loaded directory was not loaded")
+	assert.False(t, documents.Has(outside), "file of an unopened directory was loaded")
+	assert.False(t, documents.Has(nested), "file of an unopened subdirectory was loaded")
+
 	// Documents without a directory are ignored.
 	open(core.ParseURI("untitled:Untitled-1"))
 	open(outside)
 	assert.True(t, documents.Has(outside))
+
+	// A deleted directory is loaded again when it is back.
+	require.NoError(t, languageServer.DidClose(ctx, &lsp.DidCloseTextDocumentParams{
+		TextDocument: lsp.TextDocumentIdentifier{URI: outside.DocumentURI()},
+	}))
+	require.NoError(t, vfs.Delete(core.ParseURI("file:///elsewhere")))
+	watched(lsp.Deleted, core.ParseURI("file:///elsewhere"))
+	assert.False(t, documents.Has(outside))
+	require.NoError(t, vfs.WriteFile(outside, []byte("grammar OnDisk;")))
+	// The client only reports the folder, not the files in it.
+	watched(lsp.Created, core.ParseURI("file:///elsewhere"))
+	assert.True(t, documents.Has(outside), "recreated directory was not loaded")
 }
 
 func TestOpenDirectoryLoaderRetriesFailedDirectory(t *testing.T) {
