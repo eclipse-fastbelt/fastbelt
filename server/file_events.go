@@ -48,8 +48,12 @@ type FileEventHandler interface {
 //
 // It watches every file of the workspace and treats each event as a hint
 // that a URI may have changed: the actual state is read from the
-// [workspace.FileSystem]. Events that are reported twice, late, or in a
-// different order than the changes happened therefore lead to the same result.
+// [workspace.FileSystem]. Create and change events that are reported twice,
+// late, or in a different order than the changes happened therefore lead to
+// the same result. A delete event is applied as reported, unless the same
+// notification also reports the URI as created or changed: one that arrives
+// late for a file that exists again removes its document until the next event
+// for that file.
 //
 // Files and folders are loaded if the [workspace.IncludeFilter] includes them,
 // as on startup by the [workspace.Initializer]. A deleted folder removes all
@@ -254,11 +258,6 @@ func (r *fileSync) relevant(ctx context.Context, events []fileEvent) bool {
 	}
 	for _, event := range events {
 		if event.kind == lsp.Deleted {
-			// A file loaded by the previous write is only managed once that
-			// write's update ran, which the lock-free check above may precede.
-			if r.store.GetFile(event.uri.DocumentURI()) != nil {
-				return true
-			}
 			continue
 		}
 		if included, _ := r.includedFile(event.uri); included || r.includedDir(ctx, event) {
@@ -342,8 +341,9 @@ func (r *fileSync) remove(uri core.URI) {
 	}
 }
 
-// deletedDocuments returns the URIs of the managed documents that are located
-// at or below a URI of a delete event.
+// deletedDocuments returns the URIs of the managed documents and stored files
+// that are located at or below a URI of a delete event. A URI may be returned
+// twice.
 func (r *fileSync) deletedDocuments(events []fileEvent) []core.URI {
 	deleted := collections.Set[string]{}
 	for _, event := range events {
@@ -355,17 +355,25 @@ func (r *fileSync) deletedDocuments(events []fileEvent) []core.URI {
 		return nil
 	}
 	var result []core.URI
-	for doc := range r.documents.All() {
+	check := func(uri core.URI) {
 		// Check the document and each of its parent folders.
-		for p := doc.URI.Path(); ; p = path.Dir(p) {
-			if deleted.Has(locationKey(doc.URI, p)) {
-				result = append(result, doc.URI)
+		for p := uri.Path(); ; p = path.Dir(p) {
+			if deleted.Has(locationKey(uri, p)) {
+				result = append(result, uri)
 				break
 			}
 			if p == "/" || p == "." {
 				break
 			}
 		}
+	}
+	for doc := range r.documents.All() {
+		check(doc.URI)
+	}
+	// A file loaded by the previous write is only managed once that write's
+	// update ran, which the lock-free call from relevant may precede.
+	for _, uri := range r.store.KeysFiles() {
+		check(core.ParseURI(string(uri)))
 	}
 	return result
 }
@@ -393,12 +401,13 @@ func (r *fileSync) includedDir(ctx context.Context, event fileEvent) bool {
 	if event.kind != lsp.Created {
 		return false
 	}
-	entry, err := r.fileSystem.Stat(ctx, event.uri)
-	if err != nil || !entry.IsDir {
+	// Ask the filter first: with a client file system, Stat is a request.
+	included, _ := r.filter.Include(workspace.DirEntry{IsDir: true, URI: event.uri})
+	if !included || !r.parentsIncluded(event.uri) {
 		return false
 	}
-	included, _ := r.filter.Include(entry)
-	return included && r.parentsIncluded(event.uri)
+	entry, err := r.fileSystem.Stat(ctx, event.uri)
+	return err == nil && entry.IsDir
 }
 
 // parentsIncluded reports whether the filter includes all folders between

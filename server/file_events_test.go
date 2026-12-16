@@ -207,6 +207,19 @@ func TestFileEvents_DeletedFolder(t *testing.T) {
 	}
 }
 
+// A folder may be deleted before the update that manages its files has run.
+func TestFileEvents_DeletedFolderOfUnmanagedFile(t *testing.T) {
+	f := newFileEventFixture(t)
+	f.store.AddFile(textdoc.NewFile("file:///ws/dir/a.txt", "txt", 0, "content"))
+
+	if _, _, ok := f.watched(lsp.Deleted, "file:///ws/dir"); !ok {
+		t.Error("the delete event should update the workspace")
+	}
+	if f.store.GetFile("file:///ws/dir/a.txt") != nil {
+		t.Error("file of the deleted folder should have been removed from the store")
+	}
+}
+
 // Creating a folder with content is reported for the folder only.
 func TestFileEvents_CreatedFolder(t *testing.T) {
 	f := newFileEventFixture(t)
