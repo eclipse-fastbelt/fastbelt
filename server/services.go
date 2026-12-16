@@ -118,6 +118,9 @@ func SetupDefaultServices(sc *service.Container) {
 	if !sc.Has[DocumentSynchronizer]() {
 		sc.Put(NewDefaultDocumentSynchronizer(sc))
 	}
+	if !sc.Has[FileEventHandler]() {
+		sc.Put(NewDefaultFileEventHandler(sc))
+	}
 	if !sc.Has[DefinitionProvider]() {
 		sc.Put(NewDefaultDefinitionProvider(sc))
 	}

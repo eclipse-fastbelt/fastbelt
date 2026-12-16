@@ -17,7 +17,7 @@
 //
 // [SetupDefaultServices] registers the [DefaultLanguageServer], the
 // [DefaultDiagnosticsPublisher], a [SlogHandler], and default implementations for
-// document sync, completion, definition, references, document highlight,
+// document sync, file events, completion, definition, references, document highlight,
 // document and workspace symbols, folding ranges, hover, and rename, plus the
 // helper services they use. A default feature implementation is only
 // registered if no implementation of its interface was registered
@@ -25,8 +25,20 @@
 // not registered by default; register an implementation to enable them
 // ([TokenBasedSemanticTokensProvider] is a ready-made one for semantic
 // tokens, [NewDefaultTextDocumentContentProvider] one for the content of
-// documents with URI schemes the client cannot read, e.g. built-in libraries). Services that need to inspect the client's initialize request
-// implement [InitializeParticipant].
+// documents with URI schemes the client cannot read, e.g. built-in libraries).
+// Services that need to inspect the client's initialize request
+// implement [InitializeParticipant]. Services that need to send requests to
+// the client once the server is initialized implement [InitializedParticipant].
+//
+// # File system changes
+//
+// Documents that are open in an editor are synchronized by the
+// [DocumentSynchronizer]. All other files are kept up to date by the
+// [FileEventHandler]: it handles the file operations the user performs in the
+// client (workspace/didCreateFiles, workspace/didDeleteFiles,
+// workspace/didRenameFiles) and the changes that file watchers on the client
+// report (workspace/didChangeWatchedFiles), and reloads the affected files
+// from the [typefox.dev/fastbelt/workspace.FileSystem].
 //
 // # Shared name and reference lookup
 //

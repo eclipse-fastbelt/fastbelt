@@ -86,5 +86,7 @@ func TestNoTextDocumentContentCapabilityWithoutProvider(t *testing.T) {
 	sc := CreateLspServices(nil)
 	result, err := sc.MustGet[lsp.Server]().Initialize(context.Background(), &lsp.ParamInitialize{})
 	require.NoError(t, err)
-	assert.Nil(t, result.Capabilities.Workspace)
+	// The workspace capabilities still carry the file operations.
+	require.NotNil(t, result.Capabilities.Workspace)
+	assert.Nil(t, result.Capabilities.Workspace.TextDocumentContent)
 }

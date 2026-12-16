@@ -86,6 +86,10 @@
 // before returning. A newer edit cancels the context of an in-progress build,
 // so superseded builds stop quickly while the latest one runs to completion.
 //
+// Files that change on disk without being open in an editor take the same
+// path: the server reads them again through [FileSystem] and passes them to
+// [DocumentUpdater.Update].
+//
 // Read-only requests run under [Lock.Read] when they may touch arbitrary
 // documents (find references, workspace symbols), or under [Lock.ReadAt] when
 // they target a known set of documents and a known build state.

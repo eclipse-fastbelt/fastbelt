@@ -30,6 +30,20 @@ type InitializeParticipant interface {
 	OnServerInitialize(params *lsp.ParamInitialize)
 }
 
+// InitializedParticipant is an interface for services that want to act once
+// the client has received the initialize response, which is the earliest
+// point at which the server may send requests such as
+// client/registerCapability.
+//
+// All services implementing this interface and registered in the [service.Container]
+// instance will have their [InitializedParticipant.OnServerInitialized]
+// method called during the [lsp.Server.Initialized] notification, before the
+// workspace is loaded. The notification waits for the method to return, so a
+// participant must not wait for a response of the client in it.
+type InitializedParticipant interface {
+	OnServerInitialized(params *lsp.InitializedParams)
+}
+
 // DocumentStateRequirements is an interface for services that require a certain document state
 // to be reached before they can be used. If a service does not implement this interface,
 // the language server will assume that the service can only run after the workspace has been
@@ -105,6 +119,14 @@ func (s *DefaultLanguageServer) Initialize(ctx context.Context, params *lsp.Para
 			Schemes: contentProvider.Schemes(),
 		})
 		workspaceOptions = &lsp.WorkspaceOptions{TextDocumentContent: &content}
+	}
+	if fileEvents, err := s.sc.Get[FileEventHandler](); err == nil {
+		if fileOperations := fileOperationOptions(fileEvents.Watchers()); fileOperations != nil {
+			if workspaceOptions == nil {
+				workspaceOptions = &lsp.WorkspaceOptions{}
+			}
+			workspaceOptions.FileOperations = fileOperations
+		}
 	}
 	completionOptions := optionsIf[CompletionProvider, lsp.CompletionOptions](s.sc)
 	if completionOptions != nil {
@@ -216,6 +238,9 @@ func buildSignatureHelpOptions(sc *service.Container) *lsp.SignatureHelpOptions 
 }
 
 func (s *DefaultLanguageServer) Initialized(ctx context.Context, params *lsp.InitializedParams) error {
+	for service := range s.sc.GetAll[InitializedParticipant]() {
+		service.OnServerInitialized(params)
+	}
 	if initializer, err := s.sc.Get[workspace.Initializer](); err == nil {
 		lock, err := s.sc.Get[workspace.Lock]()
 		if err != nil {
@@ -561,18 +586,30 @@ func (s *DefaultLanguageServer) DidChangeConfiguration(ctx context.Context, para
 	return nil
 }
 func (s *DefaultLanguageServer) DidChangeWatchedFiles(ctx context.Context, params *lsp.DidChangeWatchedFilesParams) error {
+	if fileEvents, err := s.sc.Get[FileEventHandler](); err == nil {
+		fileEvents.DidChangeWatchedFiles(ctx, params)
+	}
 	return nil
 }
 func (s *DefaultLanguageServer) DidChangeWorkspaceFolders(ctx context.Context, params *lsp.DidChangeWorkspaceFoldersParams) error {
 	return nil
 }
 func (s *DefaultLanguageServer) DidCreateFiles(ctx context.Context, params *lsp.CreateFilesParams) error {
+	if fileEvents, err := s.sc.Get[FileEventHandler](); err == nil {
+		fileEvents.DidCreateFiles(ctx, params)
+	}
 	return nil
 }
 func (s *DefaultLanguageServer) DidDeleteFiles(ctx context.Context, params *lsp.DeleteFilesParams) error {
+	if fileEvents, err := s.sc.Get[FileEventHandler](); err == nil {
+		fileEvents.DidDeleteFiles(ctx, params)
+	}
 	return nil
 }
 func (s *DefaultLanguageServer) DidRenameFiles(ctx context.Context, params *lsp.RenameFilesParams) error {
+	if fileEvents, err := s.sc.Get[FileEventHandler](); err == nil {
+		fileEvents.DidRenameFiles(ctx, params)
+	}
 	return nil
 }
 func (s *DefaultLanguageServer) ExecuteCommand(ctx context.Context, params *lsp.ExecuteCommandParams) (any, error) {

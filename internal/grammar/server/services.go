@@ -23,7 +23,7 @@ func CreateServices(setup func(sc *service.Container)) *service.Container {
 	// visible to it. Loading the folder of every opened file is enough, so the
 	// workspace folders are not scanned.
 	sc.Put(grammar.NewOpenDirectoryLoader(sc))
-	sc.Put(workspace.NewNoopInitializer())
+	sc.Override(workspace.NewNoopInitializer())
 	server.SetupDefaultServices(sc)
 	setup(sc)
 	sc.Seal()

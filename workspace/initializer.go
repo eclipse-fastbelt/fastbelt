@@ -134,21 +134,8 @@ func (s *DefaultInitializer) Initialize(ctx context.Context, folders []lsp.Works
 	}
 	for _, folder := range folders {
 		root := core.ParseURI(folder.URI)
-		err := WalkFileSystem(ctx, fs, root, func(entry DirEntry) error {
-			included, languageID := filter.Include(entry)
-			if entry.IsDir {
-				if !included {
-					// Skip this directory and its contents
-					return SkipDir
-				} else {
-					return nil
-				}
-			} else if !included {
-				// Just skip this file
-				return nil
-			}
-			s.loadFile(ctx, entry.URI, fs, languageID)
-			return nil
+		err := WalkIncluded(ctx, fs, filter, root, func(uri core.URI, languageID string) {
+			s.loadFile(ctx, uri, fs, languageID)
 		})
 		if err != nil {
 			// Print the issue, do not return here, simply walk the rest of the folders
@@ -156,6 +143,26 @@ func (s *DefaultInitializer) Initialize(ctx context.Context, folders []lsp.Works
 		}
 	}
 	return nil
+}
+
+// WalkIncluded walks the file system below root and calls fn with the URI and
+// the language ID of every file that filter includes. Directories that filter
+// does not include are skipped together with their contents.
+func WalkIncluded(ctx context.Context, fs FileSystem, filter IncludeFilter, root core.URI, fn func(uri core.URI, languageID string)) error {
+	return WalkFileSystem(ctx, fs, root, func(entry DirEntry) error {
+		included, languageID := filter.Include(entry)
+		if entry.IsDir {
+			if !included {
+				// Skip this directory and its contents
+				return SkipDir
+			}
+			return nil
+		}
+		if included {
+			fn(entry.URI, languageID)
+		}
+		return nil
+	})
 }
 
 func (s *DefaultInitializer) loadFile(ctx context.Context, uri core.URI, fs FileSystem, languageID string) {
