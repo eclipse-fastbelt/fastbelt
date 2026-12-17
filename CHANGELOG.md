@@ -6,6 +6,7 @@
 - **File system change events**: the language server watches the workspace and rebuilds when files are created, changed or deleted outside the editor ([#208](https://github.com/eclipse-fastbelt/fastbelt/pull/208))
 - **Composable file system**: the `FileSystem` service combines several providers, e.g. a disk-based one and an in-memory one for builtin libraries. This allows to properly delete documents that have been removed from disk or were purely virtual from the start ([#196](https://github.com/eclipse-fastbelt/fastbelt/pull/196))
 - **Panic recovery**: a panic in a language's code no longer ends the language server ([#192](https://github.com/eclipse-fastbelt/fastbelt/pull/192), [#194](https://github.com/eclipse-fastbelt/fastbelt/pull/194))
+- **WASM based Fastbelt extension**: The Fastbelt extension now runs its own language server via WASM, both on web and on desktop ([#203](https://github.com/eclipse-fastbelt/fastbelt/pull/203))
 
 ## Breaking changes
 
