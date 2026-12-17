@@ -31,15 +31,12 @@ type InitializeParticipant interface {
 }
 
 // InitializedParticipant is an interface for services that want to act once
-// the client has received the initialize response, which is the earliest
-// point at which the server may send requests such as
-// client/registerCapability.
+// the client sends the initialized notification to the server.
+// At this point, the client is ready to accept notifications and requests.
 //
 // All services implementing this interface and registered in the [service.Container]
 // instance will have their [InitializedParticipant.OnServerInitialized]
-// method called during the [lsp.Server.Initialized] notification, before the
-// workspace is loaded. The notification waits for the method to return, so a
-// participant must not wait for a response of the client in it.
+// method called during the [lsp.Server.Initialized] notification.
 type InitializedParticipant interface {
 	OnServerInitialized(params *lsp.InitializedParams)
 }

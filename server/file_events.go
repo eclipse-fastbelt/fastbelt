@@ -51,14 +51,12 @@ type FileEventHandler interface {
 // [workspace.FileSystem]. Create and change events that are reported twice,
 // late, or in a different order than the changes happened therefore lead to
 // the same result. A delete event is applied as reported, unless the same
-// notification also reports the URI as created or changed: one that arrives
-// late for a file that exists again removes its document until the next event
-// for that file.
+// notification also reports the URI as created or changed.
 //
 // Files and folders are loaded if the [workspace.IncludeFilter] includes them,
 // as on startup by the [workspace.Initializer]. A deleted folder removes all
 // documents below it. Documents that are open in an editor keep the content of
-// the editor; only their [textdoc.File] in the [textdoc.Store] is refreshed.
+// the editor.
 //
 // The changes are applied while holding the [workspace.Lock] for writing and
 // are followed by a rebuild through [workspace.DocumentUpdater]. Events that
