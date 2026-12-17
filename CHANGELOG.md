@@ -13,7 +13,7 @@
 - Updated to go-lsp v0.2.0, which contains breaking changes on its own ([#202](https://github.com/eclipse-fastbelt/fastbelt/pull/202))
 - The `FileSystem` implementation was split into a service with file system providers ([#196](https://github.com/eclipse-fastbelt/fastbelt/pull/196))
 - The server's slog handler no longer becomes the default logger on its own; call `server.SetDefaultLogger(sc)` in the server's `main` to opt in. Debug records are no longer sent unless the level is lowered, and output before `initialize` goes to stderr instead of the client ([#195](https://github.com/eclipse-fastbelt/fastbelt/pull/195))
-- `AstNode.Tokens()` returns the new `NodeTokens` type instead of `[]*Token` ([#207](https://github.com/eclipse-fastbelt/fastbelt/pull/207))
+- `AstNode.Tokens()` returns the new `NodeTokens` type instead of `[]*Token`. This type contains methods to search specific tokens by token type, kind or keyword value, or narrow them down based on position ([#207](https://github.com/eclipse-fastbelt/fastbelt/pull/207), [#210](https://github.com/eclipse-fastbelt/fastbelt/pull/210))
 - `DefaultDocumentManager.All()` iterates a snapshot ordered by URI; changes during the iteration are not reflected ([#200](https://github.com/eclipse-fastbelt/fastbelt/pull/200))
 
 ## Language server
