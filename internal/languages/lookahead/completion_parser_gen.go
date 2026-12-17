@@ -315,7 +315,7 @@ func (p *CompletionParser) ParseI() {
 	switch prediction, failure := p.lookahead.IAlternatives(p.state); prediction {
 	case 0:
 		{
-			p.state.EnterRule(I_Value_ID_0)
+			p.state.EnterRule(I_Value_ID_1of2)
 			p.ParseQualifiedNameRecursive()
 			p.state.ExitRule()
 		}
@@ -324,7 +324,7 @@ func (p *CompletionParser) ParseI() {
 		}
 	case 1:
 		{
-			p.state.EnterRule(I_Value_ID_1)
+			p.state.EnterRule(I_Value_ID_2of2)
 			p.ParseQualifiedNameRecursive()
 			p.state.ExitRule()
 		}

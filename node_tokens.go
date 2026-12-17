@@ -59,6 +59,10 @@ func (nt NodeTokens) FindKeywords(keyword string) iter.Seq[*Token] {
 //
 // Unlike [NodeTokens.FindKeyword], it distinguishes between several occurrences
 // of the same keyword in a rule and also finds tokens that are no keywords.
+//
+// The kinds are generated as constants named after the rule and the token, e.g. State_end.
+// If a token occurs more than once in a rule, a neighboring element is added to the name,
+// e.g. Entry_as_before_Alias, or its number if the neighbors are the same, e.g. Range_and_1of2.
 func (nt NodeTokens) FindKind(kind int) *Token {
 	for _, token := range nt {
 		if token != nil && token.Kind == kind {

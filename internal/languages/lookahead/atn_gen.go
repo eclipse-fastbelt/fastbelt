@@ -100,14 +100,14 @@ const (
 	E__Basic_2
 	E__Basic_3
 	F_f
-	F_ID_0
+	F_ID_1of2
 	F__Basic_0
 	F__LoopEntry_0
 	F__LoopEnd_0
 	F__LoopBack_0
 	F_Value_hello
 	F__Basic_1
-	F_ID_1
+	F_ID_2of2
 	F__Basic_2
 	F__LoopEntry_1
 	F__LoopEnd_1
@@ -136,34 +136,34 @@ const (
 	H__BlockEnd
 	I_i
 	I__Basic_0
-	I_Value_ID_0
+	I_Value_ID_1of2
 	I__Basic_1
 	I__Basic_2
-	I_Value_ID_1
+	I_Value_ID_2of2
 	I__Basic_3
 	I__Basic_4
 	I__BlockEnd
 	J_j
 	J__Basic_0
 	J__Basic_1
-	QualifiedName_ID_0
+	QualifiedName_ID_before_Dot
 	QualifiedName_Dot
-	QualifiedName_ID_1
+	QualifiedName_ID_after_Dot
 	QualifiedName__Basic
 	QualifiedName__LoopEntry
 	QualifiedName__LoopEnd
 	QualifiedName__LoopBack
-	Path_ID_0
+	Path_ID_before_Slash
 	Path_Slash
-	Path_ID_1
+	Path_ID_after_Slash
 	Path__Basic_0
 	Path__LoopEntry
 	Path__LoopEnd
 	Path__LoopBack
 	Path_Colon
-	Path_ID_2
+	Path_ID_after_Colon
 	Path__Basic_1
-	Path_ID_3
+	Path_ID_4of4
 	Path__Basic_2
 	Path__Basic_3
 	Path__BlockEnd
@@ -175,16 +175,16 @@ const (
 	QualifiedPath__Basic_4
 	QualifiedPath__Basic_5
 	QualifiedPath__BlockEnd
-	CLoop_ID_0
+	CLoop_ID_before_ColonColon
 	CLoop_ColonColon
-	CLoop_ID_1
+	CLoop_ID_after_ColonColon
 	CLoop__Basic
 	CLoop__LoopEntry
 	CLoop__LoopEnd
 	CLoop__LoopBack
-	DOpt_ID_0
+	DOpt_ID_before_ColonColon
 	DOpt_ColonColon
-	DOpt_ID_1
+	DOpt_ID_after_ColonColon
 	DOpt__Basic_0
 	DOpt__Basic_1
 	QualifiedNameRecursive_ID
@@ -339,14 +339,14 @@ var atnStateTable = [...]parser.ATNStateEntry{
 	E__Basic_2:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	E__Basic_3:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 4, Transitions: 2},
 	F_f:                             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	F_ID_0:                          {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	F_ID_1of2:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	F__Basic_0:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	F__LoopEntry_0:                  {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 5, Transitions: 2},
 	F__LoopEnd_0:                    {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	F__LoopBack_0:                   {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	F_Value_hello:                   {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	F__Basic_1:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	F_ID_1:                          {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	F_ID_2of2:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	F__Basic_2:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	F__LoopEntry_1:                  {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 6, Transitions: 2},
 	F__LoopEnd_1:                    {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
@@ -375,34 +375,34 @@ var atnStateTable = [...]parser.ATNStateEntry{
 	H__BlockEnd:                     {Type: parser.ATNBlockEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	I_i:                             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	I__Basic_0:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	I_Value_ID_0:                    {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	I_Value_ID_1of2:                 {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	I__Basic_1:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	I__Basic_2:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	I_Value_ID_1:                    {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	I_Value_ID_2of2:                 {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	I__Basic_3:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	I__Basic_4:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 10, Transitions: 2},
 	I__BlockEnd:                     {Type: parser.ATNBlockEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	J_j:                             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	J__Basic_0:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	J__Basic_1:                      {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	QualifiedName_ID_0:              {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	QualifiedName_ID_before_Dot:     {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	QualifiedName_Dot:               {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	QualifiedName_ID_1:              {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	QualifiedName_ID_after_Dot:      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	QualifiedName__Basic:            {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	QualifiedName__LoopEntry:        {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 11, Transitions: 2},
 	QualifiedName__LoopEnd:          {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	QualifiedName__LoopBack:         {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Path_ID_0:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Path_ID_before_Slash:            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	Path_Slash:                      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Path_ID_1:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Path_ID_after_Slash:             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	Path__Basic_0:                   {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	Path__LoopEntry:                 {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 12, Transitions: 2},
 	Path__LoopEnd:                   {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	Path__LoopBack:                  {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	Path_Colon:                      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Path_ID_2:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Path_ID_after_Colon:             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	Path__Basic_1:                   {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Path_ID_3:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Path_ID_4of4:                    {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	Path__Basic_2:                   {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	Path__Basic_3:                   {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 13, Transitions: 2},
 	Path__BlockEnd:                  {Type: parser.ATNBlockEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
@@ -414,16 +414,16 @@ var atnStateTable = [...]parser.ATNStateEntry{
 	QualifiedPath__Basic_4:          {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	QualifiedPath__Basic_5:          {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 14, Transitions: 2},
 	QualifiedPath__BlockEnd:         {Type: parser.ATNBlockEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	CLoop_ID_0:                      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	CLoop_ID_before_ColonColon:      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	CLoop_ColonColon:                {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	CLoop_ID_1:                      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	CLoop_ID_after_ColonColon:       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	CLoop__Basic:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	CLoop__LoopEntry:                {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 15, Transitions: 2},
 	CLoop__LoopEnd:                  {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	CLoop__LoopBack:                 {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	DOpt_ID_0:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	DOpt_ID_before_ColonColon:       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	DOpt_ColonColon:                 {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	DOpt_ID_1:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	DOpt_ID_after_ColonColon:        {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	DOpt__Basic_0:                   {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	DOpt__Basic_1:                   {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 16, Transitions: 2},
 	QualifiedNameRecursive_ID:       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
@@ -469,15 +469,15 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	// J__Start
 	{Kind: parser.ATNEpsilonTransition, Target: J_j},
 	// QualifiedName__Start
-	{Kind: parser.ATNEpsilonTransition, Target: QualifiedName_ID_0},
+	{Kind: parser.ATNEpsilonTransition, Target: QualifiedName_ID_before_Dot},
 	// Path__Start
 	{Kind: parser.ATNEpsilonTransition, Target: Path__Basic_3},
 	// QualifiedPath__Start
 	{Kind: parser.ATNEpsilonTransition, Target: QualifiedPath__Basic_5},
 	// CLoop__Start
-	{Kind: parser.ATNEpsilonTransition, Target: CLoop_ID_0},
+	{Kind: parser.ATNEpsilonTransition, Target: CLoop_ID_before_ColonColon},
 	// DOpt__Start
-	{Kind: parser.ATNEpsilonTransition, Target: DOpt_ID_0},
+	{Kind: parser.ATNEpsilonTransition, Target: DOpt_ID_before_ColonColon},
 	// QualifiedNameRecursive__Start
 	{Kind: parser.ATNEpsilonTransition, Target: QualifiedNameRecursive_ID},
 	// JRange__Start
@@ -599,12 +599,12 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNEpsilonTransition, Target: E__Basic_2},
 	// F_f
 	{Kind: parser.ATNAtomTransition, Target: F__Basic_4, Token: Keyword_f_Idx},
-	// F_ID_0
+	// F_ID_1of2
 	{Kind: parser.ATNAtomTransition, Target: F__Basic_0, Token: Token_ID_Idx},
 	// F__Basic_0
 	{Kind: parser.ATNEpsilonTransition, Target: F__LoopBack_0},
 	// F__LoopEntry_0
-	{Kind: parser.ATNEpsilonTransition, Target: F_ID_0},
+	{Kind: parser.ATNEpsilonTransition, Target: F_ID_1of2},
 	{Kind: parser.ATNEpsilonTransition, Target: F__LoopEnd_0},
 	// F__LoopEnd_0
 	{Kind: parser.ATNEpsilonTransition, Target: F_Value_hello},
@@ -614,12 +614,12 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNAtomTransition, Target: F__Basic_1, Token: Keyword_hello_Idx},
 	// F__Basic_1
 	{Kind: parser.ATNEpsilonTransition, Target: F__BlockEnd},
-	// F_ID_1
+	// F_ID_2of2
 	{Kind: parser.ATNAtomTransition, Target: F__Basic_2, Token: Token_ID_Idx},
 	// F__Basic_2
 	{Kind: parser.ATNEpsilonTransition, Target: F__LoopBack_1},
 	// F__LoopEntry_1
-	{Kind: parser.ATNEpsilonTransition, Target: F_ID_1},
+	{Kind: parser.ATNEpsilonTransition, Target: F_ID_2of2},
 	{Kind: parser.ATNEpsilonTransition, Target: F__LoopEnd_1},
 	// F__LoopEnd_1
 	{Kind: parser.ATNEpsilonTransition, Target: F_Value_world},
@@ -675,14 +675,14 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	// I_i
 	{Kind: parser.ATNAtomTransition, Target: I__Basic_4, Token: Keyword_i_Idx},
 	// I__Basic_0
-	{Kind: parser.ATNRuleTransition, Target: QualifiedNameRecursive__Start, Follow: I_Value_ID_0, Call: 4},
-	// I_Value_ID_0
+	{Kind: parser.ATNRuleTransition, Target: QualifiedNameRecursive__Start, Follow: I_Value_ID_1of2, Call: 4},
+	// I_Value_ID_1of2
 	{Kind: parser.ATNAtomTransition, Target: I__Basic_1, Token: Token_ID_Idx},
 	// I__Basic_1
 	{Kind: parser.ATNEpsilonTransition, Target: I__BlockEnd},
 	// I__Basic_2
-	{Kind: parser.ATNRuleTransition, Target: QualifiedNameRecursive__Start, Follow: I_Value_ID_1, Call: 4},
-	// I_Value_ID_1
+	{Kind: parser.ATNRuleTransition, Target: QualifiedNameRecursive__Start, Follow: I_Value_ID_2of2, Call: 4},
+	// I_Value_ID_2of2
 	{Kind: parser.ATNAtomTransition, Target: I__Basic_3, Token: Token_ID_Idx},
 	// I__Basic_3
 	{Kind: parser.ATNEpsilonTransition, Target: I__BlockEnd},
@@ -697,11 +697,11 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNRuleTransition, Target: JRange__Start, Follow: J__Basic_1, Call: 4},
 	// J__Basic_1
 	{Kind: parser.ATNEpsilonTransition, Target: J__Stop},
-	// QualifiedName_ID_0
+	// QualifiedName_ID_before_Dot
 	{Kind: parser.ATNAtomTransition, Target: QualifiedName__LoopEntry, Token: Token_ID_Idx},
 	// QualifiedName_Dot
-	{Kind: parser.ATNAtomTransition, Target: QualifiedName_ID_1, Token: Keyword_Dot_Idx},
-	// QualifiedName_ID_1
+	{Kind: parser.ATNAtomTransition, Target: QualifiedName_ID_after_Dot, Token: Keyword_Dot_Idx},
+	// QualifiedName_ID_after_Dot
 	{Kind: parser.ATNAtomTransition, Target: QualifiedName__Basic, Token: Token_ID_Idx},
 	// QualifiedName__Basic
 	{Kind: parser.ATNEpsilonTransition, Target: QualifiedName__LoopBack},
@@ -712,11 +712,11 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNEpsilonTransition, Target: QualifiedName__Stop},
 	// QualifiedName__LoopBack
 	{Kind: parser.ATNEpsilonTransition, Target: QualifiedName__LoopEntry},
-	// Path_ID_0
+	// Path_ID_before_Slash
 	{Kind: parser.ATNAtomTransition, Target: Path__LoopEntry, Token: Token_ID_Idx},
 	// Path_Slash
-	{Kind: parser.ATNAtomTransition, Target: Path_ID_1, Token: Keyword_Slash_Idx},
-	// Path_ID_1
+	{Kind: parser.ATNAtomTransition, Target: Path_ID_after_Slash, Token: Keyword_Slash_Idx},
+	// Path_ID_after_Slash
 	{Kind: parser.ATNAtomTransition, Target: Path__Basic_0, Token: Token_ID_Idx},
 	// Path__Basic_0
 	{Kind: parser.ATNEpsilonTransition, Target: Path__LoopBack},
@@ -728,18 +728,18 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	// Path__LoopBack
 	{Kind: parser.ATNEpsilonTransition, Target: Path__LoopEntry},
 	// Path_Colon
-	{Kind: parser.ATNAtomTransition, Target: Path_ID_2, Token: Keyword_Colon_Idx},
-	// Path_ID_2
+	{Kind: parser.ATNAtomTransition, Target: Path_ID_after_Colon, Token: Keyword_Colon_Idx},
+	// Path_ID_after_Colon
 	{Kind: parser.ATNAtomTransition, Target: Path__Basic_1, Token: Token_ID_Idx},
 	// Path__Basic_1
 	{Kind: parser.ATNEpsilonTransition, Target: Path__BlockEnd},
-	// Path_ID_3
+	// Path_ID_4of4
 	{Kind: parser.ATNAtomTransition, Target: Path__Basic_2, Token: Token_ID_Idx},
 	// Path__Basic_2
 	{Kind: parser.ATNEpsilonTransition, Target: Path__BlockEnd},
 	// Path__Basic_3
-	{Kind: parser.ATNEpsilonTransition, Target: Path_ID_0},
-	{Kind: parser.ATNEpsilonTransition, Target: Path_ID_3},
+	{Kind: parser.ATNEpsilonTransition, Target: Path_ID_before_Slash},
+	{Kind: parser.ATNEpsilonTransition, Target: Path_ID_4of4},
 	// Path__BlockEnd
 	{Kind: parser.ATNEpsilonTransition, Target: Path__Stop},
 	// QualifiedPath__Basic_0
@@ -759,11 +759,11 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNEpsilonTransition, Target: QualifiedPath__Basic_3},
 	// QualifiedPath__BlockEnd
 	{Kind: parser.ATNEpsilonTransition, Target: QualifiedPath__Stop},
-	// CLoop_ID_0
+	// CLoop_ID_before_ColonColon
 	{Kind: parser.ATNAtomTransition, Target: CLoop__LoopEntry, Token: Token_ID_Idx},
 	// CLoop_ColonColon
-	{Kind: parser.ATNAtomTransition, Target: CLoop_ID_1, Token: Keyword_ColonColon_Idx},
-	// CLoop_ID_1
+	{Kind: parser.ATNAtomTransition, Target: CLoop_ID_after_ColonColon, Token: Keyword_ColonColon_Idx},
+	// CLoop_ID_after_ColonColon
 	{Kind: parser.ATNAtomTransition, Target: CLoop__Basic, Token: Token_ID_Idx},
 	// CLoop__Basic
 	{Kind: parser.ATNEpsilonTransition, Target: CLoop__LoopBack},
@@ -774,11 +774,11 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNEpsilonTransition, Target: CLoop__Stop},
 	// CLoop__LoopBack
 	{Kind: parser.ATNEpsilonTransition, Target: CLoop__LoopEntry},
-	// DOpt_ID_0
+	// DOpt_ID_before_ColonColon
 	{Kind: parser.ATNAtomTransition, Target: DOpt__Basic_1, Token: Token_ID_Idx},
 	// DOpt_ColonColon
-	{Kind: parser.ATNAtomTransition, Target: DOpt_ID_1, Token: Keyword_ColonColon_Idx},
-	// DOpt_ID_1
+	{Kind: parser.ATNAtomTransition, Target: DOpt_ID_after_ColonColon, Token: Keyword_ColonColon_Idx},
+	// DOpt_ID_after_ColonColon
 	{Kind: parser.ATNAtomTransition, Target: DOpt__Basic_0, Token: Token_ID_Idx},
 	// DOpt__Basic_0
 	{Kind: parser.ATNEpsilonTransition, Target: DOpt__Stop},

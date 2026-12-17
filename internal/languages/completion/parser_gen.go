@@ -374,7 +374,7 @@ func (p *Parser) ParsePrefix() Obj {
 		case 0:
 			{
 				token := p.state.Consume(Token_COMMON)
-				core.AssignToken(current, token, Prefix_COMMON_0)
+				core.AssignToken(current, token, Prefix_COMMON_before_FIRST)
 			}
 			{
 				token := p.state.Consume(Token_FIRST)
@@ -383,7 +383,7 @@ func (p *Parser) ParsePrefix() Obj {
 		case 1:
 			{
 				token := p.state.Consume(Token_COMMON)
-				core.AssignToken(current, token, Prefix_COMMON_1)
+				core.AssignToken(current, token, Prefix_COMMON_before_SECOND)
 			}
 			{
 				token := p.state.Consume(Token_SECOND)
@@ -604,7 +604,7 @@ func (p *Parser) ParseMemberCall() MemberCall {
 	{
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, MemberCall_Ref_ID_0)
+			core.AssignToken(current, token, MemberCall_Ref_ID_before_DOT)
 			if token != nil {
 				current.SetRef(p.referencesConstructor.MemberCallRef(current, token))
 			}
@@ -625,7 +625,7 @@ func (p *Parser) ParseMemberCall() MemberCall {
 			}
 			{
 				token := p.state.Consume(Token_ID)
-				core.AssignToken(current, token, MemberCall_Ref_ID_1)
+				core.AssignToken(current, token, MemberCall_Ref_ID_after_DOT)
 				if token != nil {
 					current.SetRef(p.referencesConstructor.MemberCallRef(current, token))
 				}
@@ -643,7 +643,7 @@ func (p *Parser) ParseMemberCallNoDot() MemberCall {
 	{
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, MemberCallNoDot_Ref_ID_0)
+			core.AssignToken(current, token, MemberCallNoDot_Ref_ID_before_Ref)
 			if token != nil {
 				current.SetRef(p.referencesConstructor.MemberCallRef(current, token))
 			}
@@ -660,7 +660,7 @@ func (p *Parser) ParseMemberCallNoDot() MemberCall {
 			current := current.(MemberCall)
 			{
 				token := p.state.Consume(Token_ID)
-				core.AssignToken(current, token, MemberCallNoDot_Ref_ID_1)
+				core.AssignToken(current, token, MemberCallNoDot_Ref_ID_after_Ref)
 				if token != nil {
 					current.SetRef(p.referencesConstructor.MemberCallRef(current, token))
 				}
@@ -1011,7 +1011,7 @@ func (p *Parser) ParseChainItem() ChainItem {
 	{
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, ChainItem_Ref_ID_0)
+			core.AssignToken(current, token, ChainItem_Ref_ID_before_AND)
 			if token != nil {
 				current.SetRef(p.referencesConstructor.ChainItemRef(current, token))
 			}
@@ -1032,7 +1032,7 @@ func (p *Parser) ParseChainItem() ChainItem {
 			}
 			{
 				token := p.state.Consume(Token_ID)
-				core.AssignToken(current, token, ChainItem_Ref_ID_1)
+				core.AssignToken(current, token, ChainItem_Ref_ID_after_AND)
 				if token != nil {
 					current.SetRef(p.referencesConstructor.ChainItemRef(current, token))
 				}
@@ -1622,7 +1622,7 @@ func (p *Parser) ParseLead() Lead {
 func (p *Parser) ParseFQN(current core.CompositeNode) {
 	{
 		token := p.state.Consume(Token_ID)
-		core.AssignToken(current, token, FQN_ID_0)
+		core.AssignToken(current, token, FQN_ID_before_DOT)
 	}
 	p.state.Sync(FQN__LoopEntry)
 	for p.lookahead.FQNLoop(p.state) {
@@ -1632,7 +1632,7 @@ func (p *Parser) ParseFQN(current core.CompositeNode) {
 		}
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, FQN_ID_1)
+			core.AssignToken(current, token, FQN_ID_after_DOT)
 		}
 		p.state.Sync(FQN__LoopEntry)
 	}

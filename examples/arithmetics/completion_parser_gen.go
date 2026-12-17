@@ -173,7 +173,7 @@ func (p *CompletionParser) ParsePrimaryExpression() {
 			p.state.Consume(Keyword_LeftParen)
 		}
 		{
-			p.state.EnterRule(PrimaryExpression_RightParen_0)
+			p.state.EnterRule(PrimaryExpression_RightParen_after_Expression)
 			p.ParseExpression()
 			p.state.ExitRule()
 		}

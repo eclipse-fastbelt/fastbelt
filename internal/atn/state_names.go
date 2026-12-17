@@ -7,6 +7,7 @@ package atn
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 
 	fastbelt "typefox.dev/fastbelt"
@@ -14,53 +15,178 @@ import (
 	"typefox.dev/fastbelt/parser"
 )
 
-// BuildElementNames returns a map from token-consuming grammar elements to their base name.
-// The naming scheme mirrors the generator's populateContextWithNode:
+// BuildElementNames returns a map from token-consuming grammar elements to their name.
+//
+// The base name mirrors the generator's populateContextWithNode:
 // prefix starts as the rule name and grows with each Assignment property on the path.
 // Keyword -> prefix + KeywordName; token RuleCall -> prefix + token.Name().
 // CrossRef delegates to its inner RuleCall so the key matches the generator's accessNames key.
+//
+// Elements sharing a base name are told apart by their neighbors, see [elementNamer.resolve].
 func BuildElementNames(grammr grammar.Grammar) map[grammar.Element]string {
-	result := make(map[grammar.Element]string)
+	namer := &elementNamer{}
 	for _, rule := range grammr.Rules() {
-		collectElementNames(result, rule.Name(), rule.Body())
+		namer.collect(rule.Name(), rule.Body(), "", "")
 	}
 	for _, composite := range grammr.Composites() {
-		collectElementNames(result, composite.Name(), composite.Body())
+		namer.collect(composite.Name(), composite.Body(), "", "")
 	}
 	for _, infix := range grammr.InfixRules() {
-		collectElementNames(result, infix.Name(), infix.Body())
+		namer.collect(infix.Name(), infix.Body(), "", "")
 	}
-	return result
+	return namer.resolve()
 }
 
-func collectElementNames(names map[grammar.Element]string, prefix string, node fastbelt.AstNode) {
+// namedElement is a token-consuming grammar element with its base name and
+// the names of its neighbors in the rule, which are empty if there is none.
+type namedElement struct {
+	element  grammar.Element
+	base     string
+	previous string
+	next     string
+}
+
+type elementNamer struct {
+	elements []namedElement
+}
+
+// collect adds the token-consuming elements of node.
+// previous and next are the names of the elements around node.
+func (namer *elementNamer) collect(prefix string, node fastbelt.AstNode, previous, next string) {
 	switch n := node.(type) {
 	case grammar.Alternatives:
 		for _, alt := range n.Alts() {
-			collectElementNames(names, prefix, alt)
+			namer.collect(prefix, alt, previous, next)
 		}
 	case grammar.Group:
-		for _, elem := range n.Elements() {
-			collectElementNames(names, prefix, elem)
+		elements := n.Elements()
+		for i, elem := range elements {
+			elemPrevious, elemNext := previous, next
+			for _, other := range slices.Backward(elements[:i]) {
+				if _, isAction := other.(grammar.Action); !isAction {
+					elemPrevious = neighborName(other, false)
+					break
+				}
+			}
+			for _, other := range elements[i+1:] {
+				if _, isAction := other.(grammar.Action); !isAction {
+					elemNext = neighborName(other, true)
+					break
+				}
+			}
+			namer.collect(prefix, elem, elemPrevious, elemNext)
 		}
 	case grammar.Keyword:
-		names[n] = prefix + "_" + grammar.KeywordName(n)
+		namer.add(n, prefix+"_"+grammar.KeywordName(n), previous, next)
 	case grammar.Assignment:
 		if n.Value() != nil {
 			childPrefix := prefix + "_" + n.Property().Text()
-			collectElementNames(names, childPrefix, n.Value())
+			namer.collect(childPrefix, n.Value(), previous, next)
 		}
 	case grammar.CrossRef:
 		// CrossRef delegates to its inner RuleCall so the key matches what
 		// generateCrossReferenceParser uses (crossRef.Rule()).
-		collectElementNames(names, prefix, n.Rule())
+		namer.collect(prefix, n.Rule(), previous, next)
 	case grammar.RuleCall:
 		ruleRef := n.Rule().Ref(context.Background())
 		if token, ok := ruleRef.(grammar.AbstractTokenRule); ok {
 			// Covers plain token rules and token groups alike.
-			names[n] = prefix + "_" + token.Name()
+			namer.add(n, prefix+"_"+token.Name(), previous, next)
 		}
 	}
+}
+
+func (namer *elementNamer) add(element grammar.Element, base, previous, next string) {
+	namer.elements = append(namer.elements, namedElement{element, base, previous, next})
+}
+
+// neighborName returns the name by which adjacent elements refer to node: the
+// property of an assignment, the name of a keyword or of a called rule. A group
+// is represented by its first or last element. Alternatives have no single name.
+func neighborName(node grammar.Element, first bool) string {
+	switch n := node.(type) {
+	case grammar.Group:
+		elements := slices.Clone(n.Elements())
+		if !first {
+			slices.Reverse(elements)
+		}
+		for _, elem := range elements {
+			if _, isAction := elem.(grammar.Action); !isAction {
+				return neighborName(elem, first)
+			}
+		}
+	case grammar.Keyword:
+		return grammar.KeywordName(n)
+	case grammar.Assignment:
+		return n.Property().Text()
+	case grammar.RuleCall:
+		return n.Rule().Text()
+	}
+	return ""
+}
+
+// resolve returns the final name of each element.
+//
+// An element with a unique base name just uses that. Otherwise, the name is
+// extended by a neighbor which no other element with the same base name has:
+//
+//	Entry: "import" Path=ID "as" Alias=ID ("export" "as" Exported=ID)?;
+//
+// yields Entry_as_before_Alias and Entry_as_before_Exported. Code can refer to
+// these names, see [fastbelt.NodeTokens.FindKind]. So when a rule changes, a name
+// should rather disappear than silently move on to another element. This is
+// also why elements that their neighbors don't tell apart are numbered
+// including the total, e.g. Range_and_1of2: adding another one changes all of them.
+func (namer *elementNamer) resolve() map[grammar.Element]string {
+	groups := map[string][]namedElement{}
+	for _, e := range namer.elements {
+		groups[e.base] = append(groups[e.base], e)
+	}
+
+	result := make(map[grammar.Element]string, len(namer.elements))
+	for base, group := range groups {
+		if len(group) == 1 {
+			result[group[0].element] = base
+			continue
+		}
+		// A suffix that several elements could use is given to none of them.
+		counts := map[string]int{}
+		for _, e := range group {
+			for _, suffix := range e.suffixes() {
+				counts[suffix]++
+			}
+		}
+		for i, e := range group {
+			suffix := fmt.Sprintf("_%dof%d", i+1, len(group))
+			for _, candidate := range e.suffixes() {
+				if counts[candidate] == 1 {
+					suffix = candidate
+					break
+				}
+			}
+			result[e.element] = base + suffix
+		}
+	}
+	return result
+}
+
+// suffixes returns the possible name suffixes of e, the preferred one first.
+// A keyword usually introduces what follows, other tokens follow their keyword.
+func (e namedElement) suffixes() []string {
+	var before, after, both []string
+	if e.next != "" {
+		before = []string{"_before_" + e.next}
+	}
+	if e.previous != "" {
+		after = []string{"_after_" + e.previous}
+	}
+	if e.next != "" && e.previous != "" {
+		both = []string{after[0] + before[0]}
+	}
+	if _, isKeyword := e.element.(grammar.Keyword); isKeyword {
+		return slices.Concat(before, after, both)
+	}
+	return slices.Concat(after, before, both)
 }
 
 // BuildStateNameMap returns a slice of Go identifier constant names for every
@@ -71,6 +197,8 @@ func collectElementNames(names map[grammar.Element]string, prefix string, node f
 // where Element is the grammar element name for token-consuming states, or the
 // state-type role for structural states. The _Index suffix is appended only
 // when two or more states share the same base name (omitted when unique).
+// This is only expected for structural states, as [BuildElementNames] already
+// gives each token-consuming element its own name.
 func BuildStateNameMap(a *ATN, elementNames map[grammar.Element]string) []string {
 	// First pass: compute base names for every state.
 	bases := make([]string, len(a.States))

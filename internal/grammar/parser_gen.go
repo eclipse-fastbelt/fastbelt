@@ -167,7 +167,7 @@ func (p *Parser) ParseInterface() Interface {
 			}
 			{
 				token := p.state.Consume(Token_ID)
-				core.AssignToken(current, token, Interface_Extends_ID_0)
+				core.AssignToken(current, token, Interface_Extends_ID_after_extends)
 				if token != nil {
 					current.SetExtendsItem(p.referencesConstructor.InterfaceExtends(current, token))
 				}
@@ -180,7 +180,7 @@ func (p *Parser) ParseInterface() Interface {
 				}
 				{
 					token := p.state.Consume(Token_ID)
-					core.AssignToken(current, token, Interface_Extends_ID_1)
+					core.AssignToken(current, token, Interface_Extends_ID_after_Comma)
 					if token != nil {
 						current.SetExtendsItem(p.referencesConstructor.InterfaceExtends(current, token))
 					}

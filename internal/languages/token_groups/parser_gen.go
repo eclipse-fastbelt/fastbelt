@@ -291,7 +291,7 @@ func (p *Parser) ParseH() Item {
 		case 0:
 			{
 				token := p.state.Consume(TokenGroup_Identifier)
-				core.AssignToken(current, token, H_Identifier_0)
+				core.AssignToken(current, token, H_Identifier_1of2)
 			}
 			{
 				token := p.state.Consume(Keyword_a)
@@ -303,7 +303,7 @@ func (p *Parser) ParseH() Item {
 		case 1:
 			{
 				token := p.state.Consume(TokenGroup_Identifier)
-				core.AssignToken(current, token, H_Identifier_1)
+				core.AssignToken(current, token, H_Identifier_2of2)
 			}
 			{
 				token := p.state.Consume(Keyword_b)

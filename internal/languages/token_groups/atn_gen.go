@@ -74,10 +74,10 @@ const (
 	G_Value_RegexGroup
 	G__Basic
 	H_h
-	H_Identifier_0
+	H_Identifier_1of2
 	H_Value_a
 	H__Basic_0
-	H_Identifier_1
+	H_Identifier_2of2
 	H_Value_b
 	H__Basic_1
 	H__Basic_2
@@ -184,10 +184,10 @@ var atnStateTable = [...]parser.ATNStateEntry{
 	G_Value_RegexGroup:        {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	G__Basic:                  {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	H_h:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	H_Identifier_0:            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	H_Identifier_1of2:         {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	H_Value_a:                 {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	H__Basic_0:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	H_Identifier_1:            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	H_Identifier_2of2:         {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	H_Value_b:                 {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	H__Basic_1:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	H__Basic_2:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 3, Transitions: 2},
@@ -314,21 +314,21 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNEpsilonTransition, Target: G__Stop},
 	// H_h
 	{Kind: parser.ATNAtomTransition, Target: H__Basic_2, Token: Keyword_h_Idx},
-	// H_Identifier_0
+	// H_Identifier_1of2
 	{Kind: parser.ATNAtomTransition, Target: H_Value_a, Token: TokenGroup_Identifier_Idx},
 	// H_Value_a
 	{Kind: parser.ATNAtomTransition, Target: H__Basic_0, Token: Keyword_a_Idx},
 	// H__Basic_0
 	{Kind: parser.ATNEpsilonTransition, Target: H__BlockEnd},
-	// H_Identifier_1
+	// H_Identifier_2of2
 	{Kind: parser.ATNAtomTransition, Target: H_Value_b, Token: TokenGroup_Identifier_Idx},
 	// H_Value_b
 	{Kind: parser.ATNAtomTransition, Target: H__Basic_1, Token: Keyword_b_Idx},
 	// H__Basic_1
 	{Kind: parser.ATNEpsilonTransition, Target: H__BlockEnd},
 	// H__Basic_2
-	{Kind: parser.ATNEpsilonTransition, Target: H_Identifier_0},
-	{Kind: parser.ATNEpsilonTransition, Target: H_Identifier_1},
+	{Kind: parser.ATNEpsilonTransition, Target: H_Identifier_1of2},
+	{Kind: parser.ATNEpsilonTransition, Target: H_Identifier_2of2},
 	// H__BlockEnd
 	{Kind: parser.ATNEpsilonTransition, Target: H__Stop},
 }

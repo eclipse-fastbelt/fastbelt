@@ -117,9 +117,9 @@ const (
 	Interface_interface
 	Interface_Name_ID
 	Interface_extends
-	Interface_Extends_ID_0
+	Interface_Extends_ID_after_extends
 	Interface_Comma
-	Interface_Extends_ID_1
+	Interface_Extends_ID_after_Comma
 	Interface__Basic_0
 	Interface__LoopEntry_0
 	Interface__LoopEnd_0
@@ -626,9 +626,9 @@ var atnStateTable = [...]parser.ATNStateEntry{
 	Interface_interface:                      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	Interface_Name_ID:                        {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	Interface_extends:                        {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Interface_Extends_ID_0:                   {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Interface_Extends_ID_after_extends:       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	Interface_Comma:                          {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Interface_Extends_ID_1:                   {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Interface_Extends_ID_after_Comma:         {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
 	Interface__Basic_0:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
 	Interface__LoopEntry_0:                   {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 3, Transitions: 2},
 	Interface__LoopEnd_0:                     {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
@@ -1105,12 +1105,12 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	// Interface_Name_ID
 	{Kind: parser.ATNAtomTransition, Target: Interface__Basic_1, Token: Token_ID_Idx},
 	// Interface_extends
-	{Kind: parser.ATNAtomTransition, Target: Interface_Extends_ID_0, Token: Keyword_extends_Idx},
-	// Interface_Extends_ID_0
+	{Kind: parser.ATNAtomTransition, Target: Interface_Extends_ID_after_extends, Token: Keyword_extends_Idx},
+	// Interface_Extends_ID_after_extends
 	{Kind: parser.ATNAtomTransition, Target: Interface__LoopEntry_0, Token: Token_ID_Idx, Hint: 1},
 	// Interface_Comma
-	{Kind: parser.ATNAtomTransition, Target: Interface_Extends_ID_1, Token: Keyword_Comma_Idx},
-	// Interface_Extends_ID_1
+	{Kind: parser.ATNAtomTransition, Target: Interface_Extends_ID_after_Comma, Token: Keyword_Comma_Idx},
+	// Interface_Extends_ID_after_Comma
 	{Kind: parser.ATNAtomTransition, Target: Interface__Basic_0, Token: Token_ID_Idx, Hint: 1},
 	// Interface__Basic_0
 	{Kind: parser.ATNEpsilonTransition, Target: Interface__LoopBack_0},

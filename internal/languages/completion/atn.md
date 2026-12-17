@@ -247,10 +247,10 @@ flowchart TD
     q8(["Prefix__Start (8)<br/>RuleStart"])
     q9(["Prefix__Stop (9)<br/>RuleStop"])
     q176["Prefix_prefix (176)<br/>Basic<br/>"]
-    q177["Prefix_COMMON_0 (177)<br/>Basic<br/>"]
+    q177["Prefix_COMMON_before_FIRST (177)<br/>Basic<br/>"]
     q178["Prefix_FIRST (178)<br/>Basic<br/>"]
     q179["Prefix__Basic_0 (179)<br/>Basic<br/>"]
-    q180["Prefix_COMMON_1 (180)<br/>Basic<br/>"]
+    q180["Prefix_COMMON_before_SECOND (180)<br/>Basic<br/>"]
     q181["Prefix_SECOND (181)<br/>Basic<br/>"]
     q182["Prefix__Basic_1 (182)<br/>Basic<br/>"]
     q183{"Prefix__Basic_2 (183)<br/>Basic<br/><br/>dec=5"}
@@ -431,9 +431,9 @@ flowchart TD
 flowchart TD
     q28(["MemberCall__Start (28)<br/>RuleStart"])
     q29(["MemberCall__Stop (29)<br/>RuleStop"])
-    q217["MemberCall_Ref_ID_0 (217)<br/>Basic<br/>"]
+    q217["MemberCall_Ref_ID_before_DOT (217)<br/>Basic<br/>"]
     q218["MemberCall_DOT (218)<br/>Basic<br/>"]
-    q219["MemberCall_Ref_ID_1 (219)<br/>Basic<br/>"]
+    q219["MemberCall_Ref_ID_after_DOT (219)<br/>Basic<br/>"]
     q220["MemberCall__Basic (220)<br/>Basic<br/>"]
     q221{"MemberCall__LoopEntry (221)<br/>LoopEntry<br/><br/>dec=8"}
     q222["MemberCall__LoopEnd (222)<br/>LoopEnd<br/>"]
@@ -456,8 +456,8 @@ flowchart TD
 flowchart TD
     q30(["MemberCallNoDot__Start (30)<br/>RuleStart"])
     q31(["MemberCallNoDot__Stop (31)<br/>RuleStop"])
-    q224["MemberCallNoDot_Ref_ID_0 (224)<br/>Basic<br/>"]
-    q225["MemberCallNoDot_Ref_ID_1 (225)<br/>Basic<br/>"]
+    q224["MemberCallNoDot_Ref_ID_before_Ref (224)<br/>Basic<br/>"]
+    q225["MemberCallNoDot_Ref_ID_after_Ref (225)<br/>Basic<br/>"]
     q226["MemberCallNoDot__Basic (226)<br/>Basic<br/>"]
     q227{"MemberCallNoDot__LoopEntry (227)<br/>LoopEntry<br/><br/>dec=9"}
     q228["MemberCallNoDot__LoopEnd (228)<br/>LoopEnd<br/>"]
@@ -740,9 +740,9 @@ flowchart TD
 flowchart TD
     q52(["ChainItem__Start (52)<br/>RuleStart"])
     q53(["ChainItem__Stop (53)<br/>RuleStop"])
-    q306["ChainItem_Ref_ID_0 (306)<br/>Basic<br/>"]
+    q306["ChainItem_Ref_ID_before_AND (306)<br/>Basic<br/>"]
     q307["ChainItem_AND (307)<br/>Basic<br/>"]
-    q308["ChainItem_Ref_ID_1 (308)<br/>Basic<br/>"]
+    q308["ChainItem_Ref_ID_after_AND (308)<br/>Basic<br/>"]
     q309["ChainItem__Basic (309)<br/>Basic<br/>"]
     q310{"ChainItem__LoopEntry (310)<br/>LoopEntry<br/><br/>dec=18"}
     q311["ChainItem__LoopEnd (311)<br/>LoopEnd<br/>"]
@@ -1159,9 +1159,9 @@ flowchart TD
 flowchart TD
     q88(["FQN__Start (88)<br/>RuleStart"])
     q89(["FQN__Stop (89)<br/>RuleStop"])
-    q419["FQN_ID_0 (419)<br/>Basic<br/>"]
+    q419["FQN_ID_before_DOT (419)<br/>Basic<br/>"]
     q420["FQN_DOT (420)<br/>Basic<br/>"]
-    q421["FQN_ID_1 (421)<br/>Basic<br/>"]
+    q421["FQN_ID_after_DOT (421)<br/>Basic<br/>"]
     q422["FQN__Basic (422)<br/>Basic<br/>"]
     q423{"FQN__LoopEntry (423)<br/>LoopEntry<br/><br/>dec=30"}
     q424["FQN__LoopEnd (424)<br/>LoopEnd<br/>"]

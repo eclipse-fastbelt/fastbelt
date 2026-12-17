@@ -273,7 +273,7 @@ func (p *Parser) ParseStringLiteral() StringLiteral {
 	{
 		{
 			token := p.state.Consume(Keyword_Backtick)
-			core.AssignToken(current, token, StringLiteral_Backtick_0)
+			core.AssignToken(current, token, StringLiteral_Backtick_before_Content)
 		}
 		{
 			p.state.Sync(StringLiteral__LoopEntry)
@@ -289,7 +289,7 @@ func (p *Parser) ParseStringLiteral() StringLiteral {
 		}
 		{
 			token := p.state.Consume(Keyword_Backtick)
-			core.AssignToken(current, token, StringLiteral_Backtick_1)
+			core.AssignToken(current, token, StringLiteral_Backtick_after_Content)
 		}
 	}
 	current.SetTextRangeEnd(p.state.LA(0).Range.End)

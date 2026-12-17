@@ -63,14 +63,14 @@ const (
 	Evaluation__Basic_1
 	Expression__Basic_0
 	Expression__Basic_1
-	PrimaryExpression_LeftParen_0
+	PrimaryExpression_LeftParen_before_Expression
 	PrimaryExpression__Basic_0
-	PrimaryExpression_RightParen_0
+	PrimaryExpression_RightParen_after_Expression
 	PrimaryExpression__Basic_1
 	PrimaryExpression_Value_NUMBER
 	PrimaryExpression__Basic_2
 	PrimaryExpression_Callable_ID
-	PrimaryExpression_LeftParen_1
+	PrimaryExpression_LeftParen_before_Args
 	PrimaryExpression__Basic_3
 	PrimaryExpression_Comma
 	PrimaryExpression__Basic_4
@@ -78,7 +78,7 @@ const (
 	PrimaryExpression__LoopEntry
 	PrimaryExpression__LoopEnd
 	PrimaryExpression__LoopBack
-	PrimaryExpression_RightParen_1
+	PrimaryExpression_RightParen_after_Args
 	PrimaryExpression__Basic_6
 	PrimaryExpression__Basic_7
 	PrimaryExpression__Basic_8
@@ -126,86 +126,86 @@ func BuildATN() *parser.RuntimeATN {
 }
 
 var atnStateTable = [...]parser.ATNStateEntry{
-	Module__Start:                             {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Module__Stop:                              {Type: parser.ATNRuleStop, Decision: -1},
-	Statement__Start:                          {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Statement__Stop:                           {Type: parser.ATNRuleStop, Decision: -1},
-	Definition__Start:                         {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Definition__Stop:                          {Type: parser.ATNRuleStop, Decision: -1},
-	DeclaredParameter__Start:                  {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	DeclaredParameter__Stop:                   {Type: parser.ATNRuleStop, Decision: -1},
-	Evaluation__Start:                         {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Evaluation__Stop:                          {Type: parser.ATNRuleStop, Decision: -1},
-	Expression__Start:                         {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Expression__Stop:                          {Type: parser.ATNRuleStop, Decision: -1},
-	PrimaryExpression__Start:                  {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression__Stop:                   {Type: parser.ATNRuleStop, Decision: -1},
-	BinaryExpression__Start:                   {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	BinaryExpression__Stop:                    {Type: parser.ATNRuleStop, Decision: -1},
-	Module_module:                             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Module_Name_ID:                            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Module__Basic_0:                           {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Module__Basic_1:                           {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Module__LoopEntry:                         {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 0, Transitions: 2},
-	Module__LoopEnd:                           {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Module__LoopBack:                          {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Statement__Basic_0:                        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Statement__Basic_1:                        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Statement__Basic_2:                        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Statement__Basic_3:                        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Statement__Basic_4:                        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 1, Transitions: 2},
-	Statement__BlockEnd:                       {Type: parser.ATNBlockEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Definition_def:                            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Definition_Name_ID:                        {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Definition_LeftParen:                      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Definition__Basic_0:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Definition_Comma:                          {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Definition__Basic_1:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Definition__Basic_2:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Definition__LoopEntry:                     {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 2, Transitions: 2},
-	Definition__LoopEnd:                       {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Definition__LoopBack:                      {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Definition_RightParen:                     {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Definition__Basic_3:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Definition__Basic_4:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 3, Transitions: 2},
-	Definition_Colon:                          {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Definition__Basic_5:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Definition_Semicolon:                      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Definition__Basic_6:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	DeclaredParameter_Name_ID:                 {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	DeclaredParameter__Basic:                  {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Evaluation__Basic_0:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Evaluation_Semicolon:                      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	Evaluation__Basic_1:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Expression__Basic_0:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	Expression__Basic_1:                       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression_LeftParen_0:             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	PrimaryExpression__Basic_0:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression_RightParen_0:            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	PrimaryExpression__Basic_1:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression_Value_NUMBER:            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	PrimaryExpression__Basic_2:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression_Callable_ID:             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	PrimaryExpression_LeftParen_1:             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	PrimaryExpression__Basic_3:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression_Comma:                   {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	PrimaryExpression__Basic_4:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression__Basic_5:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression__LoopEntry:              {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 4, Transitions: 2},
-	PrimaryExpression__LoopEnd:                {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression__LoopBack:               {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression_RightParen_1:            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	PrimaryExpression__Basic_6:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	PrimaryExpression__Basic_7:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 5, Transitions: 2},
-	PrimaryExpression__Basic_8:                {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 6, Transitions: 3},
-	PrimaryExpression__BlockEnd:               {Type: parser.ATNBlockEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	BinaryExpression__Basic_0:                 {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	BinaryExpression_BinaryExpressionOperator: {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
-	BinaryExpression__Basic_1:                 {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	BinaryExpression__Basic_2:                 {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	BinaryExpression__LoopEntry:               {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 7, Transitions: 2},
-	BinaryExpression__LoopEnd:                 {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
-	BinaryExpression__LoopBack:                {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Module__Start:             {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Module__Stop:              {Type: parser.ATNRuleStop, Decision: -1},
+	Statement__Start:          {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Statement__Stop:           {Type: parser.ATNRuleStop, Decision: -1},
+	Definition__Start:         {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Definition__Stop:          {Type: parser.ATNRuleStop, Decision: -1},
+	DeclaredParameter__Start:  {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	DeclaredParameter__Stop:   {Type: parser.ATNRuleStop, Decision: -1},
+	Evaluation__Start:         {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Evaluation__Stop:          {Type: parser.ATNRuleStop, Decision: -1},
+	Expression__Start:         {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Expression__Stop:          {Type: parser.ATNRuleStop, Decision: -1},
+	PrimaryExpression__Start:  {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression__Stop:   {Type: parser.ATNRuleStop, Decision: -1},
+	BinaryExpression__Start:   {Type: parser.ATNRuleStart, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	BinaryExpression__Stop:    {Type: parser.ATNRuleStop, Decision: -1},
+	Module_module:             {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Module_Name_ID:            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Module__Basic_0:           {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Module__Basic_1:           {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Module__LoopEntry:         {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 0, Transitions: 2},
+	Module__LoopEnd:           {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Module__LoopBack:          {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Statement__Basic_0:        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Statement__Basic_1:        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Statement__Basic_2:        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Statement__Basic_3:        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Statement__Basic_4:        {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 1, Transitions: 2},
+	Statement__BlockEnd:       {Type: parser.ATNBlockEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Definition_def:            {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Definition_Name_ID:        {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Definition_LeftParen:      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Definition__Basic_0:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Definition_Comma:          {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Definition__Basic_1:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Definition__Basic_2:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Definition__LoopEntry:     {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 2, Transitions: 2},
+	Definition__LoopEnd:       {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Definition__LoopBack:      {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Definition_RightParen:     {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Definition__Basic_3:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Definition__Basic_4:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 3, Transitions: 2},
+	Definition_Colon:          {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Definition__Basic_5:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Definition_Semicolon:      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Definition__Basic_6:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	DeclaredParameter_Name_ID: {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	DeclaredParameter__Basic:  {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Evaluation__Basic_0:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Evaluation_Semicolon:      {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	Evaluation__Basic_1:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Expression__Basic_0:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	Expression__Basic_1:       {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression_LeftParen_before_Expression: {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	PrimaryExpression__Basic_0:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression_RightParen_after_Expression: {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	PrimaryExpression__Basic_1:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression_Value_NUMBER:                {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	PrimaryExpression__Basic_2:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression_Callable_ID:                 {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	PrimaryExpression_LeftParen_before_Args:       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	PrimaryExpression__Basic_3:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression_Comma:                       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	PrimaryExpression__Basic_4:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression__Basic_5:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression__LoopEntry:                  {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 4, Transitions: 2},
+	PrimaryExpression__LoopEnd:                    {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression__LoopBack:                   {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression_RightParen_after_Args:       {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	PrimaryExpression__Basic_6:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	PrimaryExpression__Basic_7:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 5, Transitions: 2},
+	PrimaryExpression__Basic_8:                    {Type: parser.ATNBasic, EpsilonOnly: true, Decision: 6, Transitions: 3},
+	PrimaryExpression__BlockEnd:                   {Type: parser.ATNBlockEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	BinaryExpression__Basic_0:                     {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	BinaryExpression_BinaryExpressionOperator:     {Type: parser.ATNBasic, Decision: -1, Transitions: 1},
+	BinaryExpression__Basic_1:                     {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	BinaryExpression__Basic_2:                     {Type: parser.ATNBasic, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	BinaryExpression__LoopEntry:                   {Type: parser.ATNLoopEntry, EpsilonOnly: true, Decision: 7, Transitions: 2},
+	BinaryExpression__LoopEnd:                     {Type: parser.ATNLoopEnd, EpsilonOnly: true, Decision: -1, Transitions: 1},
+	BinaryExpression__LoopBack:                    {Type: parser.ATNLoopBack, EpsilonOnly: true, Decision: -1, Transitions: 1},
 }
 
 var atnTransitionTable = [...]parser.ATNTransitionEntry{
@@ -303,11 +303,11 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNRuleTransition, Target: BinaryExpression__Start, Follow: Expression__Basic_1, Call: 6},
 	// Expression__Basic_1
 	{Kind: parser.ATNEpsilonTransition, Target: Expression__Stop},
-	// PrimaryExpression_LeftParen_0
+	// PrimaryExpression_LeftParen_before_Expression
 	{Kind: parser.ATNAtomTransition, Target: PrimaryExpression__Basic_0, Token: Keyword_LeftParen_Idx},
 	// PrimaryExpression__Basic_0
-	{Kind: parser.ATNRuleTransition, Target: Expression__Start, Follow: PrimaryExpression_RightParen_0, Call: 6},
-	// PrimaryExpression_RightParen_0
+	{Kind: parser.ATNRuleTransition, Target: Expression__Start, Follow: PrimaryExpression_RightParen_after_Expression, Call: 6},
+	// PrimaryExpression_RightParen_after_Expression
 	{Kind: parser.ATNAtomTransition, Target: PrimaryExpression__Basic_1, Token: Keyword_RightParen_Idx},
 	// PrimaryExpression__Basic_1
 	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression__BlockEnd},
@@ -317,7 +317,7 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression__BlockEnd},
 	// PrimaryExpression_Callable_ID
 	{Kind: parser.ATNAtomTransition, Target: PrimaryExpression__Basic_7, Token: Token_ID_Idx, Hint: 1},
-	// PrimaryExpression_LeftParen_1
+	// PrimaryExpression_LeftParen_before_Args
 	{Kind: parser.ATNAtomTransition, Target: PrimaryExpression__Basic_3, Token: Keyword_LeftParen_Idx},
 	// PrimaryExpression__Basic_3
 	{Kind: parser.ATNRuleTransition, Target: Expression__Start, Follow: PrimaryExpression__LoopEntry, Call: 7},
@@ -331,18 +331,18 @@ var atnTransitionTable = [...]parser.ATNTransitionEntry{
 	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression_Comma},
 	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression__LoopEnd},
 	// PrimaryExpression__LoopEnd
-	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression_RightParen_1},
+	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression_RightParen_after_Args},
 	// PrimaryExpression__LoopBack
 	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression__LoopEntry},
-	// PrimaryExpression_RightParen_1
+	// PrimaryExpression_RightParen_after_Args
 	{Kind: parser.ATNAtomTransition, Target: PrimaryExpression__Basic_6, Token: Keyword_RightParen_Idx},
 	// PrimaryExpression__Basic_6
 	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression__BlockEnd},
 	// PrimaryExpression__Basic_7
-	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression_LeftParen_1},
+	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression_LeftParen_before_Args},
 	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression__Basic_6},
 	// PrimaryExpression__Basic_8
-	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression_LeftParen_0},
+	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression_LeftParen_before_Expression},
 	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression_Value_NUMBER},
 	{Kind: parser.ATNEpsilonTransition, Target: PrimaryExpression_Callable_ID},
 	// PrimaryExpression__BlockEnd

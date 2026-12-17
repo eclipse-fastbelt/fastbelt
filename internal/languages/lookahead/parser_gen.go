@@ -328,7 +328,7 @@ func (p *Parser) ParseF() Obj {
 			{
 				for p.lookahead.FLoop_0(p.state) {
 					token := p.state.Consume(Token_ID)
-					core.AssignToken(current, token, F_ID_0)
+					core.AssignToken(current, token, F_ID_1of2)
 				}
 			}
 			{
@@ -342,7 +342,7 @@ func (p *Parser) ParseF() Obj {
 			{
 				for p.lookahead.FLoop_1(p.state) {
 					token := p.state.Consume(Token_ID)
-					core.AssignToken(current, token, F_ID_1)
+					core.AssignToken(current, token, F_ID_2of2)
 				}
 			}
 			{
@@ -483,7 +483,7 @@ func (p *Parser) ParseI() Obj {
 			{
 				result := core.NewCompositeNode()
 				result.SetTextRangeStart(p.state.LA(1).Range.Start)
-				p.state.EnterRule(I_Value_ID_0)
+				p.state.EnterRule(I_Value_ID_1of2)
 				p.ParseQualifiedNameRecursive(result)
 				p.state.ExitRule()
 				result.SetTextRangeEnd(p.state.LA(0).Range.End)
@@ -493,7 +493,7 @@ func (p *Parser) ParseI() Obj {
 			}
 			{
 				token := p.state.Consume(Token_ID)
-				core.AssignToken(current, token, I_Value_ID_0)
+				core.AssignToken(current, token, I_Value_ID_1of2)
 				if token != nil {
 					current.SetValue(token)
 				}
@@ -502,7 +502,7 @@ func (p *Parser) ParseI() Obj {
 			{
 				result := core.NewCompositeNode()
 				result.SetTextRangeStart(p.state.LA(1).Range.Start)
-				p.state.EnterRule(I_Value_ID_1)
+				p.state.EnterRule(I_Value_ID_2of2)
 				p.ParseQualifiedNameRecursive(result)
 				p.state.ExitRule()
 				result.SetTextRangeEnd(p.state.LA(0).Range.End)
@@ -512,7 +512,7 @@ func (p *Parser) ParseI() Obj {
 			}
 			{
 				token := p.state.Consume(Token_ID)
-				core.AssignToken(current, token, I_Value_ID_1)
+				core.AssignToken(current, token, I_Value_ID_2of2)
 				if token != nil {
 					current.SetValue(token)
 				}
@@ -552,7 +552,7 @@ func (p *Parser) ParseJ() Obj {
 func (p *Parser) ParseQualifiedName(current core.CompositeNode) {
 	{
 		token := p.state.Consume(Token_ID)
-		core.AssignToken(current, token, QualifiedName_ID_0)
+		core.AssignToken(current, token, QualifiedName_ID_before_Dot)
 	}
 	p.state.Sync(QualifiedName__LoopEntry)
 	for p.lookahead.QualifiedNameLoop(p.state) {
@@ -562,7 +562,7 @@ func (p *Parser) ParseQualifiedName(current core.CompositeNode) {
 		}
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, QualifiedName_ID_1)
+			core.AssignToken(current, token, QualifiedName_ID_after_Dot)
 		}
 		p.state.Sync(QualifiedName__LoopEntry)
 	}
@@ -573,7 +573,7 @@ func (p *Parser) ParsePath(current core.CompositeNode) {
 	case 0:
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, Path_ID_0)
+			core.AssignToken(current, token, Path_ID_before_Slash)
 		}
 		p.state.Sync(Path__LoopEntry)
 		for p.lookahead.PathLoop(p.state) {
@@ -583,7 +583,7 @@ func (p *Parser) ParsePath(current core.CompositeNode) {
 			}
 			{
 				token := p.state.Consume(Token_ID)
-				core.AssignToken(current, token, Path_ID_1)
+				core.AssignToken(current, token, Path_ID_after_Slash)
 			}
 			p.state.Sync(Path__LoopEntry)
 		}
@@ -593,12 +593,12 @@ func (p *Parser) ParsePath(current core.CompositeNode) {
 		}
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, Path_ID_2)
+			core.AssignToken(current, token, Path_ID_after_Colon)
 		}
 	case 1:
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, Path_ID_3)
+			core.AssignToken(current, token, Path_ID_4of4)
 		}
 	default:
 		p.state.AppendError(p.state.Messages().NoViableAlternative(failure), failure.Token)
@@ -636,7 +636,7 @@ func (p *Parser) ParseQualifiedPath(current core.CompositeNode) {
 func (p *Parser) ParseCLoop(current core.CompositeNode) {
 	{
 		token := p.state.Consume(Token_ID)
-		core.AssignToken(current, token, CLoop_ID_0)
+		core.AssignToken(current, token, CLoop_ID_before_ColonColon)
 	}
 	p.state.Sync(CLoop__LoopEntry)
 	for p.lookahead.CLoopLoop(p.state) {
@@ -646,7 +646,7 @@ func (p *Parser) ParseCLoop(current core.CompositeNode) {
 		}
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, CLoop_ID_1)
+			core.AssignToken(current, token, CLoop_ID_after_ColonColon)
 		}
 		p.state.Sync(CLoop__LoopEntry)
 	}
@@ -655,7 +655,7 @@ func (p *Parser) ParseCLoop(current core.CompositeNode) {
 func (p *Parser) ParseDOpt(current core.CompositeNode) {
 	{
 		token := p.state.Consume(Token_ID)
-		core.AssignToken(current, token, DOpt_ID_0)
+		core.AssignToken(current, token, DOpt_ID_before_ColonColon)
 	}
 	p.state.Sync(DOpt__Basic_1)
 	if p.lookahead.DOptOptional(p.state) {
@@ -665,7 +665,7 @@ func (p *Parser) ParseDOpt(current core.CompositeNode) {
 		}
 		{
 			token := p.state.Consume(Token_ID)
-			core.AssignToken(current, token, DOpt_ID_1)
+			core.AssignToken(current, token, DOpt_ID_after_ColonColon)
 		}
 	}
 }

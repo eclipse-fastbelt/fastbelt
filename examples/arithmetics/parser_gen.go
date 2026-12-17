@@ -241,16 +241,16 @@ func (p *Parser) ParsePrimaryExpression() Expression {
 		case 0:
 			kw0 := p.state.Consume(Keyword_LeftParen)
 			{
-				p.state.EnterRule(PrimaryExpression_RightParen_0)
+				p.state.EnterRule(PrimaryExpression_RightParen_after_Expression)
 				result := p.ParseExpression()
 				p.state.ExitRule()
 				current = result
-				core.PrependToken(current, kw0, PrimaryExpression_LeftParen_0)
+				core.PrependToken(current, kw0, PrimaryExpression_LeftParen_before_Expression)
 				current.SetTextRangeStart(startPos)
 			}
 			{
 				token := p.state.Consume(Keyword_RightParen)
-				core.AssignToken(current, token, PrimaryExpression_RightParen_0)
+				core.AssignToken(current, token, PrimaryExpression_RightParen_after_Expression)
 			}
 		case 1:
 			{
@@ -284,7 +284,7 @@ func (p *Parser) ParsePrimaryExpression() Expression {
 			if p.lookahead.PrimaryExpressionOptional(p.state) {
 				{
 					token := p.state.Consume(Keyword_LeftParen)
-					core.AssignToken(current, token, PrimaryExpression_LeftParen_1)
+					core.AssignToken(current, token, PrimaryExpression_LeftParen_before_Args)
 				}
 				{
 					p.state.EnterRule(PrimaryExpression__LoopEntry)
@@ -312,7 +312,7 @@ func (p *Parser) ParsePrimaryExpression() Expression {
 				}
 				{
 					token := p.state.Consume(Keyword_RightParen)
-					core.AssignToken(current, token, PrimaryExpression_RightParen_1)
+					core.AssignToken(current, token, PrimaryExpression_RightParen_after_Args)
 				}
 			}
 		default:

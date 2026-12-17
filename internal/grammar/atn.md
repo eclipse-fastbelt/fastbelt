@@ -75,9 +75,9 @@ flowchart TD
     q104["Interface_interface (104)<br/>Basic<br/>"]
     q105["Interface_Name_ID (105)<br/>Basic<br/>"]
     q106["Interface_extends (106)<br/>Basic<br/>"]
-    q107["Interface_Extends_ID_0 (107)<br/>Basic<br/>"]
+    q107["Interface_Extends_ID_after_extends (107)<br/>Basic<br/>"]
     q108["Interface_Comma (108)<br/>Basic<br/>"]
-    q109["Interface_Extends_ID_1 (109)<br/>Basic<br/>"]
+    q109["Interface_Extends_ID_after_Comma (109)<br/>Basic<br/>"]
     q110["Interface__Basic_0 (110)<br/>Basic<br/>"]
     q111{"Interface__LoopEntry_0 (111)<br/>LoopEntry<br/><br/>dec=3"}
     q112["Interface__LoopEnd_0 (112)<br/>LoopEnd<br/>"]

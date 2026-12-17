@@ -26,8 +26,8 @@ func (s *GrammarTokenHighlightingStrategy) Highlight(ctx context.Context, token 
 	case Keyword_Value_StringLiteral:
 		accept(legendProvider.String(), 0)
 	case Interface_Name_ID,
-		Interface_Extends_ID_0,
-		Interface_Extends_ID_1:
+		Interface_Extends_ID_after_extends,
+		Interface_Extends_ID_after_Comma:
 		accept(legendProvider.Interface(), 0)
 	case ParserRule_Name_ID,
 		TokenDecl_Name_ID,
