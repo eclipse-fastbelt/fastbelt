@@ -1,3 +1,44 @@
+# v0.3.0 (Dec. 2026)
+
+## Highlights
+
+- **Improved document handling**: documents using a non `file` URI scheme are now supported by language servers built with Fastbelt ([#202](https://github.com/eclipse-fastbelt/fastbelt/pull/202))
+- **File system change events**: the language server watches the workspace and rebuilds when files are created, changed or deleted outside the editor ([#208](https://github.com/eclipse-fastbelt/fastbelt/pull/208))
+- **Composable file system**: the `FileSystem` service combines several providers, e.g. a disk-based one and an in-memory one for builtin libraries. This allows to properly delete documents that have been removed from disk or were purely virtual from the start ([#196](https://github.com/eclipse-fastbelt/fastbelt/pull/196))
+- **Panic recovery**: a panic in a language's code no longer ends the language server ([#192](https://github.com/eclipse-fastbelt/fastbelt/pull/192), [#194](https://github.com/eclipse-fastbelt/fastbelt/pull/194))
+- **WASM based Fastbelt extension**: The Fastbelt extension now runs its own language server via WASM, both on web and on desktop ([#203](https://github.com/eclipse-fastbelt/fastbelt/pull/203))
+
+## Breaking changes
+
+- Updated to go-lsp v0.2.0, which contains breaking changes on its own ([#202](https://github.com/eclipse-fastbelt/fastbelt/pull/202))
+- The `FileSystem` implementation was split into a service with file system providers ([#196](https://github.com/eclipse-fastbelt/fastbelt/pull/196))
+- The server's slog handler no longer becomes the default logger on its own; call `server.SetDefaultLogger(sc)` in the server's `main` to opt in. Debug records are no longer sent unless the level is lowered, and output before `initialize` goes to stderr instead of the client ([#195](https://github.com/eclipse-fastbelt/fastbelt/pull/195))
+- `AstNode.Tokens()` returns the new `NodeTokens` type instead of `[]*Token`. This type contains methods to search specific tokens by token type, kind or keyword value, or narrow them down based on position ([#207](https://github.com/eclipse-fastbelt/fastbelt/pull/207), [#210](https://github.com/eclipse-fastbelt/fastbelt/pull/210))
+- `DefaultDocumentManager.All()` iterates a snapshot ordered by URI; changes during the iteration are not reflected ([#200](https://github.com/eclipse-fastbelt/fastbelt/pull/200))
+
+## Language server
+
+- Watch the workspace for file changes and rebuild on create, change and delete events; override the `DefaultFileEventHandler` to react to other files such as configuration files ([#208](https://github.com/eclipse-fastbelt/fastbelt/pull/208))
+- Support documents with URI schemes other than `file:` ([#202](https://github.com/eclipse-fastbelt/fastbelt/pull/202))
+- Parallel, cancellable request processing ([#202](https://github.com/eclipse-fastbelt/fastbelt/pull/202))
+- Properly support the `shutdown` request and `exit` notification ([#202](https://github.com/eclipse-fastbelt/fastbelt/pull/202))
+- Closing a document that no file system provides (e.g. `untitled` or deleted on disk) removes it from the workspace and clears its diagnostics ([#196](https://github.com/eclipse-fastbelt/fastbelt/pull/196))
+- A panic while handling a request is logged with its stack and answered with an internal error ([#192](https://github.com/eclipse-fastbelt/fastbelt/pull/192))
+- Log records are sent with their attributes as `key=value` pairs, and the level is configurable with `NewSlogHandlerWithOptions` ([#195](https://github.com/eclipse-fastbelt/fastbelt/pull/195))
+
+## AST and runtime
+
+- `NodeTokens` finds keywords and token kinds in the tokens of an AST node with `FindKeyword`, `FindKeywords`, `FindKind` and `FindKinds` ([#207](https://github.com/eclipse-fastbelt/fastbelt/pull/207))
+- Panics in reference resolution, validation and all other build steps become errors of the affected document; the other documents build as usual ([#192](https://github.com/eclipse-fastbelt/fastbelt/pull/192), [#194](https://github.com/eclipse-fastbelt/fastbelt/pull/194))
+- `parallel.ForEach` re-raises a worker panic on the calling goroutine as a `*WorkerPanic` ([#194](https://github.com/eclipse-fastbelt/fastbelt/pull/194))
+- The documents of the default document manager are ordered by URI, so builds are deterministic, e.g. when two documents declare the same name ([#200](https://github.com/eclipse-fastbelt/fastbelt/pull/200))
+- Fixed missing errors on a mismatch in assigned alternatives like `Value=("a"|"b")`, which could lead to a stack overflow during recovery ([#206](https://github.com/eclipse-fastbelt/fastbelt/pull/206))
+
+## Performance
+
+- The generated symbol container's `All()` and merged `ForType` are a single loop with a constant number of allocations ([#199](https://github.com/eclipse-fastbelt/fastbelt/pull/199))
+- `DefaultDocumentManager.All()` iterates a sorted slice instead of a `sync.Map` ([#200](https://github.com/eclipse-fastbelt/fastbelt/pull/200))
+
 # v0.2.0 (Nov. 2026)
 
 ## Highlights
